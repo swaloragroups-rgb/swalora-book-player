@@ -1,0 +1,11 @@
+:root {
+    --theme-bgcolor: #3ea3e0;
+    --theme-color: #3369a9;
+    --theme-color-active: #db6c11;
+    --theme-surface-bg: color-mix(in srgb, var(--theme-bgcolor) 12%, #f8fafc);
+    --theme-bgcolor-strong: color-mix(in srgb, var(--theme-bgcolor) 78%, #0f172a);
+    --theme-color-soft: color-mix(in srgb, var(--theme-color) 12%, #ffffff);
+    --theme-color-contrast: color-mix(in srgb, var(--theme-color) 78%, #000000);
+    --theme-active-soft: color-mix(in srgb, var(--theme-color-active) 14%, #ffffff);
+    --theme-active-strong: color-mix(in srgb, var(--theme-color-active) 88%, #000000);
+}

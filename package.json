@@ -1,0 +1,40 @@
+{
+  "name": "swalora-book-player",
+  "private": true,
+  "version": "1.0.0",
+  "type": "module",
+  "scripts": {
+    "dev": "vite",
+    "build": "tsc -b && vite build && node -e \"const fs=require('fs'); const path=require('path'); const copyIfExists=(src,dest)=>{if(fs.existsSync(src)) fs.cpSync(src,dest,{recursive:true});}; const writeMirror=(name,varName)=>{const jsonPath=path.join('dist','data',name+'.json'); const jsPath=path.join('dist','data',name+'.js'); const data=JSON.parse(fs.readFileSync(jsonPath,'utf8')); fs.writeFileSync(jsPath, 'window.'+varName+' = '+JSON.stringify(data,null,2)+';\\n','utf8');}; fs.rmSync('dist/book_local_helper.py', {force:true}); fs.rmSync('dist/Start_Local_Editor.bat', {force:true}); fs.rmSync('dist/_offline_templates', {recursive:true, force:true}); fs.cpSync('src/data', 'dist/data', {recursive:true}); copyIfExists('offline_tools', 'dist/_local_editor'); copyIfExists('offline_tools_root', 'dist'); fs.cpSync('src/components/Intractivity_templates', 'dist/_local_editor/_templates/Intractivity_templates', {recursive:true}); fs.cpSync('src/types/ActivityTypes.ts', 'dist/_local_editor/_templates/Intractivity_templates/ActivityTypes.ts'); writeMirror('config','__BOOK_CONFIG__'); writeMirror('toc','__BOOK_TOC__'); writeMirror('pages','__BOOK_PAGES__'); fs.rmSync('dist/_local_editor/__pycache__', {recursive:true, force:true}); fs.rmSync('dist/_local_editor/_templates/Intractivity_templates/__pycache__', {recursive:true, force:true});\" && node scripts/copy-player-settings.mjs",
+    "preview": "vite preview"
+  },
+  "dependencies": {
+    "@radix-ui/react-dialog": "^1.1.15",
+    "@radix-ui/react-popover": "^1.1.15",
+    "@radix-ui/react-tooltip": "^1.2.8",
+    "embla-carousel-react": "^8.6.0",
+    "fabric": "^7.2.0",
+    "framer-motion": "^12.34.3",
+    "lucide-react": "^0.575.0",
+    "react": "^19.2.4",
+    "react-colorful": "^5.6.1",
+    "react-dom": "^19.2.4",
+    "react-hotkeys-hook": "^5.2.4",
+    "react-pageflip": "^2.0.3",
+    "react-router-dom": "^7.14.2",
+    "sonner": "^2.0.7",
+    "zustand": "^5.0.11"
+  },
+  "devDependencies": {
+    "@tailwindcss/vite": "^4.2.1",
+    "@types/react": "^19.2.14",
+    "@types/react-dom": "^19.2.3",
+    "@vitejs/plugin-react": "^5.1.4",
+    "eslint": "^10.0.2",
+    "prettier": "^3.8.1",
+    "tailwindcss": "^4.2.1",
+    "typescript": "^5.9.3",
+    "vite": "^7.3.1",
+    "vite-plugin-singlefile": "^2.3.2"
+  }
+}

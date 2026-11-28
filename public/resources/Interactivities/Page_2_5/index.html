@@ -1,0 +1,39 @@
+<!doctype html>
+<html lang="en">
+ 
+<head>
+  <meta charset="UTF-8" />
+  <link rel="icon" type="image" href="/icon.jpg" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Intrectivity</title>
+  <link rel="stylesheet" href="./my-app.css" />
+</head>
+ 
+<body>
+  <script>
+    const params = new URLSearchParams(window.location.search);
+    const page = params.get("page");
+ 
+    if (page) {
+      // 1. Set dynamic base path to Page_XX/
+      const base = document.createElement("base");
+      base.href = "../" + page + "/";
+      document.head.appendChild(base);
+ 
+      // 2. Load data.js first (from Page_XX/data.js)
+      const dataScript = document.createElement("script");
+      dataScript.src = "data.js";
+      dataScript.onload = () => {
+        // 3. Load app.js (from Page/app.js) only after window.QUIZ_DATA is ready
+        const appScript = document.createElement("script");
+        appScript.src = "../Page/app.js";
+        document.head.appendChild(appScript);
+      };
+      document.head.appendChild(dataScript);
+    }
+  </script>
+  <div id="root" style="max-height: 100vh; width: 100%; overflow: auto"></div>
+</body>
+ 
+</html>
+ 

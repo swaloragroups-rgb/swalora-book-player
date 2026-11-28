@@ -1,0 +1,349 @@
+.video-js .vjs-tech {
+    width: 100% !important;
+    height: 100% !important;
+}
+
+body {
+    overflow: hidden;
+}
+
+.wooden-bg {
+    /* background: #efefef; */
+    /* border-left: 1px #1f4c76 solid; */
+}
+
+.book-size {
+    width: 902px;
+    /* height: 1167px; */
+    height: 1163px;
+    border: none;
+}
+
+.book-viewport {
+    overflow: auto;
+    -webkit-transform-origin: top center;
+    -moz-transform-origin: top center;
+    -ms-transform-origin: top center;
+    -o-transform-origin: top center;
+    transform-origin: top center;
+}
+
+.middle-page {
+    position: relative;
+}
+
+#nprogress .bar {
+    z-index: 99999999;
+}
+
+.navbar-pagination {
+    display: inline-block;
+    margin: auto;
+    text-align: center;
+    /* position: absolute; */
+    /* left: 50%; */
+    /* margin-left: -54px; */
+    /* top: 9px; */
+    margin-left: 5%;
+    margin-right: 10px;
+    margin-top: 6px;
+}
+
+.pagination-wrapper {
+    padding: 0px;
+    text-align: center;
+    margin: 0px;
+    /* background: #fff; */
+}
+
+#pageSearch {
+    width: 50px;
+    display: inline;
+    /* border: 2px solid #FFFFFF; */
+    height: 20px;
+    background-color: #cccccc;
+    color: #000000;
+    vertical-align: bottom;
+    font-size: 14px;
+    padding: 12px 0px;
+    position: relative;
+    top: 0px;
+    text-align: center;
+    border-radius: 3px;
+    line-height: 25px;
+    outline: none;
+    border: 1px solid rgba(50, 50, 50, 0.7);
+    border-radius: 0;
+    /* background-color: rgba(255,255,255,0); */
+    /* box-shadow: inset 0 0 1px #fff, inset 4px 4px 20px rgba(255,255,255,0.33), inset -2px -2px 10px rgba(255,255,255,0.25); */
+    border: none;
+    font-weight: normal;
+}
+
+span.pgNo {
+    color: #000000;
+    font-size: 15px;
+    font-weight: 600;
+    line-height: 24px;
+    padding-right: 5px;
+}
+
+span#totalPages {
+    padding-left: 5px;
+}
+
+.head_text {
+    padding: 0px;
+    /*text-transform: uppercase;*/
+    letter-spacing: normal;
+    background: #cccccc;
+    font-size: 13px;
+    line-height: 24px;
+    color: #000000;
+    ;
+    padding-right: 9px;
+    font-weight: normal;
+    display: inline-block;
+}
+
+.tooltip.bottom {
+    z-index: 999999;
+}
+
+#subject-head {
+    display: inline-block;
+    margin: 0px;
+    /* padding-right:25px ; */
+    color: #ffffff;
+    font-family: "Roboto", sans-serif;
+    font-weight: 300;
+    font-size: 22px;
+    /* margin-right: 20px; */
+}
+
+#class-level {
+    display: inline-block;
+    margin: 0px;
+    color: #ffffff;
+}
+
+.navbar-headerbar {
+    /* padding: 9px 0px 0px 10px; */
+    /* line-height: 32px; */
+    /* width: 45%; */
+    /* display: table; */
+    /* text-align: center; */
+    /* margin: auto; */
+    /* #mod */
+    display: flex;
+    justify-content: center;
+}
+
+#alert-009 {
+    position: fixed;
+    top: 78px;
+    right: 0px;
+    z-index: 9999999;
+}
+
+.bookmarkIcon {
+    width: 20px;
+    height: 20px;
+    border: 0;
+    border-radius: 1px;
+    background: url('../img/bookmark.png') no-repeat center;
+    position: absolute;
+    top: 48px;
+    right: 70px;
+    cursor: pointer;
+    z-index: 100;
+}
+
+.bookmarkIcon.moveBookmark {
+    top: 0px;
+}
+
+.bookmarkIcon.booked {
+    width: 20px;
+    height: 40px;
+    border: 0;
+    border-radius: 1px;
+    background: url('../img/bookmark-active.png') no-repeat center;
+    position: absolute;
+}
+
+.duration5s {
+    animation-duration: .5s;
+}
+
+
+.searchlight {
+    position: absolute;
+    z-index: 100;
+    height: 300px;
+    width: 300px;
+    border-width: 100vh 100vw;
+    border-style: solid;
+    border-color: #000;
+    top: -100vh;
+    left: -100vw;
+    cursor: none;
+    background: #000;
+    -moz-box-sizing: content-box;
+    -webkit-box-sizing: content-box;
+    -ms-box-sizing: content-box;
+    box-sizing: content-box;
+    z-index: 999999;
+}
+
+.searchlight.on {
+    background: -moz-radial-gradient(center, ellipse cover, rgba(0, 0, 0, 0) 0%, rgba(0, 0, 0, 0) 50%, rgba(0, 0, 0, 1) 60%, rgba(0, 0, 0, 1) 100%);
+    /* FF3.6+ */
+    background: -webkit-radial-gradient(center, ellipse cover, rgba(0, 0, 0, 0) 0%, rgba(0, 0, 0, 0) 50%, rgba(0, 0, 0, 1) 60%, rgba(0, 0, 0, 1) 100%);
+    /* Chrome10+,Safari5.1+ */
+    background: -o-radial-gradient(center, ellipse cover, rgba(0, 0, 0, 0) 0%, rgba(0, 0, 0, 0) 50%, rgba(0, 0, 0, 1) 60%, rgba(0, 0, 0, 1) 100%);
+    /* Opera 12+ */
+    background: -ms-radial-gradient(center, ellipse cover, rgba(0, 0, 0, 0) 0%, rgba(0, 0, 0, 0) 50%, rgba(0, 0, 0, 1) 60%, rgba(0, 0, 0, 1) 100%);
+    /* IE10+ */
+    background: radial-gradient(ellipse at center, rgba(0, 0, 0, 0) 0%, rgba(0, 0, 0, 0) 50%, rgba(0, 0, 0, 1) 60%, rgba(0, 0, 0, 1) 100%);
+    /* W3C */
+}
+
+.multi-view {
+    width: 1804px;
+    margin: auto;
+    height: 1167px;
+}
+
+.book-container,
+.multi-view {
+    -webkit-transform-origin: top left;
+    -moz-transform-origin: top left;
+    -ms-transform-origin: top left;
+    transform-origin: top left;
+}
+
+
+.fancybox-loading {
+    -ms-transform-origin: center center;
+    /* IE 9 */
+    -webkit-transform-origin: center center;
+    /* Chrome, Safari, Opera */
+    transform-origin: center center;
+}
+
+.book-container {
+    margin: auto;
+    margin-top: 8px;
+
+}
+
+.multi-view {
+    -webkit-transition: all .2s ease;
+    -moz-transition: all .2s ease;
+    -ms-transition: all .2s ease;
+    transition: all .2s ease;
+}
+
+.tooltip.fade.in.right {
+    z-index: 9999;
+}
+
+.bg-notes {
+    /* background: #1a4673; */
+}
+
+.bg-notes form {
+    box-shadow: inset 1px 1px 0px #a6a6a6, 1px 1px 0px #f6f6f6;
+    padding: 20px 20px;
+}
+
+.margin-bottom-0 {
+    margin-bottom: 0px !important;
+}
+
+.book-viewport.single-view {}
+
+.bordertop0 {
+    border-top: none !important;
+}
+
+button#stopRecord {}
+
+.btn-primary.disabled,
+.btn-primary.disabled:hover,
+.btn-primary.disabled:focus,
+.btn-primary.disabled:active,
+.btn-primary.disabled.active,
+.btn-primary[disabled],
+.btn-primary[disabled]:hover,
+.btn-primary[disabled]:focus,
+.btn-primary[disabled]:active,
+.btn-primary.active[disabled],
+fieldset[disabled] .btn-primary,
+fieldset[disabled] .btn-primary:hover,
+fieldset[disabled] .btn-primary:focus,
+fieldset[disabled] .btn-primary:active,
+fieldset[disabled] .btn-primary.active {
+    opacity: .2;
+}
+
+#search-box {
+    position: absolute;
+    width: 380px;
+    /* height: 100%; */
+    background: #FFF;
+    top: 0px;
+    left: 0px;
+    z-index: 999999999;
+    border-right: 1px solid #031930;
+    height: calc(100% - 0px);
+}
+
+.header-search h4 {
+    margin: 5px;
+    font-weight: 600;
+    color: #676a6c;
+}
+
+.header-search {
+    text-align: center;
+    min-height: 16.43px;
+    padding: 15px;
+    border-bottom: 1px solid #e5e5e5;
+}
+
+#search-box iframe {
+    height: 337px;
+}
+
+.search-wrapper {
+    height: 100%;
+    position: relative;
+    width: 100%;
+}
+
+button.fancybox-button.fancybox-button--play {
+    display: none !important;
+}
+
+#book-viewport {
+    margin-top: -4px;
+}
+
+#page-wrapper nav#topbar-section {
+    min-height: 42px;
+}
+
+
+.audio-status-playing:after {
+    content: '';
+    background: url('../img/icons/listening-status.png') no-repeat;
+    background-size: 50px;
+    z-index: 1;
+    position: absolute;
+    top: 18.5px;
+    left: 0px;
+    width: 100%;
+    height: 100%;
+}

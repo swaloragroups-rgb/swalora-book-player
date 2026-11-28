@@ -1,0 +1,405 @@
+@import "tailwindcss";
+
+/* ============================================
+   E-Book Reader — Design System
+   ============================================ */
+
+/* --- CSS Custom Properties (Theme Tokens) --- */
+@theme {
+  --theme-bgcolor: #3ea3e0;
+  --theme-color: #3369a9;
+  --theme-color-active: #db6c11;
+  --theme-surface-bg: color-mix(in srgb, var(--theme-bgcolor) 12%, #f8fafc);
+  --theme-bgcolor-strong: color-mix(in srgb, var(--theme-bgcolor) 78%, #0f172a);
+  --theme-color-soft: color-mix(in srgb, var(--theme-color) 12%, #ffffff);
+  --theme-color-contrast: color-mix(in srgb, var(--theme-color) 78%, #000000);
+  --theme-active-soft: color-mix(in srgb, var(--theme-color-active) 14%, #ffffff);
+  --theme-active-strong: color-mix(in srgb, var(--theme-color-active) 88%, #000000);
+
+  --color-brand-50: #eef6ff;
+  --color-brand-100: #d9eaff;
+  --color-brand-200: #b3d4ff;
+  --color-brand-300: #80b8ff;
+  --color-brand-400: #4d9cff;
+  --color-brand-500: #3369a9;
+  --color-brand-600: #2a5a96;
+  --color-brand-700: #1e4a7d;
+  --color-brand-800: #153a64;
+  --color-brand-900: #0d2a4b;
+  --color-brand-950: #071a33;
+
+  --color-surface: #ffffff;
+  --color-surface-dim: #f8fafc;
+  --color-surface-bright: #f1f5f9;
+  --color-surface-overlay: rgba(255, 255, 255, 0.85);
+
+  --color-on-surface: #0f172a;
+  --color-on-surface-muted: #64748b;
+  --color-on-surface-subtle: #94a3b8;
+
+  --color-border: #e2e8f0;
+  --color-border-focus: #3369a9;
+
+  --color-success: #22c55e;
+  --color-warning: #f59e0b;
+  --color-error: #ef4444;
+
+  /* Dark mode overrides are handled via Tailwind dark: variant */
+
+  --font-sans: "Inter", system-ui, -apple-system, sans-serif;
+
+  /* Animations */
+  --animate-slide-in-left: slideInLeft 0.3s ease-out;
+  --animate-slide-in-right: slideInRight 0.3s ease-out;
+  --animate-fade-in: fadeIn 0.2s ease-out;
+  --animate-bounce-in: bounceIn 0.4s ease-out;
+  --animate-pulse-glow: pulseGlow 2s ease-in-out infinite;
+}
+
+/* --- Keyframes --- */
+@keyframes slideInLeft {
+  from {
+    transform: translateX(-100%);
+    opacity: 0;
+  }
+  to {
+    transform: translateX(0);
+    opacity: 1;
+  }
+}
+
+@keyframes slideInRight {
+  from {
+    transform: translateX(100%);
+    opacity: 0;
+  }
+  to {
+    transform: translateX(0);
+    opacity: 1;
+  }
+}
+
+@keyframes fadeIn {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}
+
+@keyframes bounceIn {
+  0% {
+    transform: scale(0.3);
+    opacity: 0;
+  }
+  50% {
+    transform: scale(1.05);
+  }
+  70% {
+    transform: scale(0.9);
+  }
+  100% {
+    transform: scale(1);
+    opacity: 1;
+  }
+}
+
+@keyframes pulseGlow {
+  0%,
+  100% {
+    box-shadow: 0 0 0 0 rgba(51, 105, 169, 0.4);
+  }
+  50% {
+    box-shadow: 0 0 0 8px rgba(51, 105, 169, 0);
+  }
+}
+
+@keyframes shimmer {
+  0% {
+    background-position: -200% 0;
+  }
+  100% {
+    background-position: 200% 0;
+  }
+}
+
+/* --- Base Styles --- */
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+}
+
+html {
+  font-family: var(--font-sans);
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+  scroll-behavior: smooth;
+}
+
+body {
+  background-color: var(--theme-surface-bg);
+  color: var(--color-on-surface);
+  min-height: 100vh;
+  overflow: hidden;
+}
+
+#root {
+  min-height: 100vh;
+  display: flex;
+  flex-direction: column;
+}
+
+/* --- Scrollbar Styling --- */
+::-webkit-scrollbar {
+  width: 6px;
+  height: 6px;
+}
+
+::-webkit-scrollbar-track {
+  background: transparent;
+}
+
+::-webkit-scrollbar-thumb {
+  background: var(--color-on-surface-subtle);
+  border-radius: 9999px;
+}
+
+::-webkit-scrollbar-thumb:hover {
+  background: var(--color-on-surface-muted);
+}
+
+/* --- Focus Visible Styles --- */
+:focus-visible {
+  outline: 2px solid var(--color-border-focus);
+  outline-offset: 2px;
+  border-radius: 4px;
+}
+
+/* --- Utility Classes --- */
+.glass {
+  background: rgba(255, 255, 255, 0.8);
+  backdrop-filter: blur(12px);
+  -webkit-backdrop-filter: blur(12px);
+  border: 1px solid rgba(255, 255, 255, 0.3);
+}
+
+.glass-dark {
+  background: rgba(15, 23, 42, 0.8);
+  backdrop-filter: blur(12px);
+  -webkit-backdrop-filter: blur(12px);
+  border: 1px solid rgba(255, 255, 255, 0.1);
+}
+
+.skeleton {
+  background: linear-gradient(
+    90deg,
+    var(--color-surface-bright) 25%,
+    var(--color-surface-dim) 50%,
+    var(--color-surface-bright) 75%
+  );
+  background-size: 200% 100%;
+  animation: shimmer 1.5s ease-in-out infinite;
+}
+
+/* --- Dark Mode Styles --- */
+.dark body {
+  background-color: #0f172a;
+  color: #e2e8f0;
+}
+
+.dark .glass {
+  background: rgba(15, 23, 42, 0.8);
+  border-color: rgba(255, 255, 255, 0.1);
+}
+
+/* --- Print Styles --- */
+@media print {
+  body {
+    overflow: visible;
+  }
+
+  .no-print {
+    display: none !important;
+  }
+}
+.high-contrast {
+  filter: contrast(140%) brightness(110%);
+}
+
+.large-text {
+  font-size: 1.25rem;
+}
+
+.text-spacing {
+  letter-spacing: 0.08em;
+  line-height: 1.8;
+}
+
+.reduce-motion * {
+  animation: none !important;
+  transition: none !important;
+}
+
+/* --- Responsive Utilities --- */
+
+/* Touch optimization for mobile */
+button,
+a,
+[role="button"] {
+  -webkit-tap-highlight-color: transparent;
+  touch-action: manipulation;
+}
+
+/* Overscroll containment */
+#root {
+  overscroll-behavior: contain;
+}
+
+/* Safe area insets for notched devices */
+.fixed.bottom-3 {
+  padding-bottom: env(safe-area-inset-bottom, 0);
+}
+
+header.fixed {
+  padding-top: env(safe-area-inset-top, 0);
+}
+
+/* Improved skeleton shimmer */
+.skeleton {
+  background: linear-gradient(
+    90deg,
+    #f0f0f0 25%,
+    #e8e8e8 37%,
+    #f0f0f0 63%
+  );
+  background-size: 400% 100%;
+  animation: shimmer 1.4s ease infinite;
+}
+
+/* Compact audio player seek control */
+.audio-seek-slider {
+  height: 8px;
+  border-radius: 9999px;
+  background-color: #e5e7eb;
+  background-repeat: no-repeat;
+}
+
+.audio-seek-slider::-webkit-slider-runnable-track {
+  height: 8px;
+  border-radius: 9999px;
+  background: transparent;
+}
+
+.audio-seek-slider::-webkit-slider-thumb {
+  width: 14px;
+  height: 14px;
+  margin-top: -3px;
+  appearance: none;
+  border: 2px solid #ffffff;
+  border-radius: 9999px;
+  background: var(--color-brand-500);
+  box-shadow: 0 1px 4px rgba(15, 23, 42, 0.24);
+}
+
+.audio-seek-slider::-moz-range-track {
+  height: 8px;
+  border-radius: 9999px;
+  background: transparent;
+}
+
+.audio-seek-slider::-moz-range-thumb {
+  width: 14px;
+  height: 14px;
+  border: 2px solid #ffffff;
+  border-radius: 9999px;
+  background: var(--color-brand-500);
+  box-shadow: 0 1px 4px rgba(15, 23, 42, 0.24);
+}
+
+/* Smooth scrolling for all scroll containers */
+.overflow-y-auto,
+.overflow-x-auto {
+  -webkit-overflow-scrolling: touch;
+  scroll-behavior: smooth;
+}
+
+/* Responsive text selection */
+.select-none img {
+  user-select: none;
+  -webkit-user-drag: none;
+}
+
+/* Prefers reduced motion */
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+}
+
+/* Small screen toolbar adjustments */
+@media (max-width: 640px) {
+  #toolBox {
+    bottom: 8px !important;
+  }
+}
+
+.p-20{
+  padding: 20px !important;
+}
+
+.p-15{
+  padding: 15px !important;
+}
+.p-10{
+  padding: 10px !important;
+}
+
+.pl-10{
+  padding-left: 10px !important;
+}
+
+.p-5{
+  padding: 5px !important;
+}
+
+
+.pl-5{
+  padding-left: 5px !important;
+}
+
+
+
+.mt-100{
+  margin-top: 100px !important;
+}
+
+
+.mt-45 {
+  margin-top: 45px !important;
+}
+
+/* --- Custom Annotation Cursors --- */
+.cursor-pen,
+.cursor-pen .upper-canvas,
+.cursor-pen canvas {
+  cursor: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='24' height='24' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M17 3a2.85 2.83 0 1 1 4 4L7.5 20.5 2 22l1.5-5.5Z'%3E%3C/path%3E%3Cpath d='m15 5 4 4'%3E%3C/path%3E%3C/svg%3E")
+      0 24,
+    crosshair !important;
+}
+
+.cursor-highlighter,
+.cursor-highlighter .upper-canvas,
+.cursor-highlighter canvas {
+  cursor: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='24' height='24' viewBox='0 0 24 24' fill='rgba(255, 255, 0, 0.5)' stroke='black' stroke-width='1' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m9 11-6 6v3h9l3-3'%3E%3C/path%3E%3Cpath d='m22 12-4.6 4.6a2 2 0 0 1-2.8 0l-5.2-5.2a2 2 0 0 1 0-2.8L14 4'%3E%3C/path%3E%3C/svg%3E")
+      0 24,
+    crosshair !important;
+}
+
+
