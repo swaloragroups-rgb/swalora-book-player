@@ -1,1 +1,377 @@
-{}
+{
+  "1": [
+    {
+      "x": "0",
+      "y": "10",
+      "title": "Interactivity",
+      "icon": "img/icons/interactivities.svg",
+      "link": "resources/Interactivities/Page_1/index.html",
+      "type": "iframe",
+      "size": "1024x720"
+    },
+    {
+      "x": "0",
+      "y": "22",
+      "title": "Interactivity",
+      "icon": "img/icons/interactivities.svg",
+      "link": "resources/Interactivities/Page_1_1/index.html",
+      "type": "iframe",
+      "size": "1024x720"
+    },
+    {
+      "x": "60",
+      "y": "8",
+      "title": "Animation",
+      "icon": "img/icons/video.svg",
+      "link": "resources/Animations/ch1.mp4",
+      "type": "video",
+      "size": "1024x720"
+    },
+    {
+      "x": "45",
+      "y": "12",
+      "title": "ReadAlong",
+      "icon": "img/icons/audio.svg",
+      "link": "resources/audio/ch1.mp3",
+      "type": "audio",
+      "size": "1024x720"
+    }
+  ],
+  "2": [
+    {
+      "x": "0",
+      "y": "10",
+      "title": "Interactivity",
+      "icon": "img/icons/interactivities.svg",
+      "link": "resources/Interactivities/Page_2/index.html",
+      "type": "iframe",
+      "size": "1024x720"
+    },
+    {
+      "x": "0",
+      "y": "22",
+      "title": "Interactivity",
+      "icon": "img/icons/interactivities.svg",
+      "link": "resources/Interactivities/Page_2_1/index.html",
+      "type": "iframe",
+      "size": "1024x720"
+    },
+    {
+      "x": "0",
+      "y": "34",
+      "title": "Interactivity",
+      "icon": "img/icons/interactivities.svg",
+      "link": "resources/Interactivities/Page_2_2/index.html",
+      "type": "iframe",
+      "size": "1024x720"
+    },
+    {
+      "x": "0",
+      "y": "46",
+      "title": "Interactivity",
+      "icon": "img/icons/interactivities.svg",
+      "link": "resources/Interactivities/Page_2_3/index.html",
+      "type": "iframe",
+      "size": "1024x720"
+    },
+    {
+      "x": "0",
+      "y": "58",
+      "title": "Interactivity",
+      "icon": "img/icons/interactivities.svg",
+      "link": "resources/Interactivities/Page_2_4/index.html",
+      "type": "iframe",
+      "size": "1024x720"
+    },
+    {
+      "x": "0",
+      "y": "70",
+      "title": "Interactivity",
+      "icon": "img/icons/interactivities.svg",
+      "link": "resources/Interactivities/Page_2_5/index.html",
+      "type": "iframe",
+      "size": "1024x720"
+    }
+  ],
+  "3": [
+    {
+      "x": "0",
+      "y": "10",
+      "title": "Interactivity",
+      "icon": "img/icons/interactivities.svg",
+      "link": "resources/Interactivities/Page_3/index.html",
+      "type": "iframe",
+      "size": "1024x720"
+    },
+    {
+      "x": "0",
+      "y": "22",
+      "title": "Interactivity",
+      "icon": "img/icons/interactivities.svg",
+      "link": "resources/Interactivities/Page_3_1/index.html",
+      "type": "iframe",
+      "size": "1024x720"
+    },
+    {
+      "x": "0",
+      "y": "34",
+      "title": "Interactivity",
+      "icon": "img/icons/interactivities.svg",
+      "link": "resources/Interactivities/Page_3_2/index.html",
+      "type": "iframe",
+      "size": "1024x720"
+    },
+    {
+      "x": "0",
+      "y": "46",
+      "title": "Speaking",
+      "icon": "img/icons/microphone.svg",
+      "link": "resources/Interactivities/speaking_Page_3/index.html",
+      "type": "iframe",
+      "size": "1024x720"
+    },
+    {
+      "x": "45",
+      "y": "12",
+      "title": "ReadAlong",
+      "icon": "img/icons/audio.svg",
+      "link": "resources/audio/ch2.mp3",
+      "type": "audio",
+      "size": "1024x720"
+    }
+  ],
+  "5": [
+    {
+      "x": "0",
+      "y": "10",
+      "title": "Flashcard",
+      "icon": "img/icons/flashCard.svg",
+      "link": "resources/Interactivities/flashcard_Page_5/index.html",
+      "type": "iframe",
+      "size": "1024x720"
+    },
+    {
+      "x": "0",
+      "y": "22",
+      "title": "Hotspot",
+      "icon": "img/icons/hotspot.svg",
+      "link": "resources/Interactivities/hotspot_Page_5/index.html",
+      "type": "iframe",
+      "size": "1024x720"
+    },
+    {
+      "x": "0",
+      "y": "34",
+      "title": "Hotspot",
+      "icon": "img/icons/hotspot.svg",
+      "link": "resources/Interactivities/hotspot_Page_5_1/index.html",
+      "type": "iframe",
+      "size": "1024x720"
+    },
+    {
+      "x": "0",
+      "y": "46",
+      "title": "Link / Popup",
+      "icon": "img/icons/personalhotspot.svg",
+      "link": "resources/Interactivities/link-popup_Page_5/index.html",
+      "type": "iframe",
+      "size": "1024x720"
+    },
+    {
+      "x": "0",
+      "y": "58",
+      "title": "Speaking",
+      "icon": "img/icons/microphone.svg",
+      "link": "resources/Interactivities/speaking_Page_5/index.html",
+      "type": "iframe",
+      "size": "1024x720"
+    },
+    {
+      "x": "60",
+      "y": "8",
+      "title": "Animation",
+      "icon": "img/icons/video.svg",
+      "link": "resources/Animations/ch3.mp4",
+      "type": "video",
+      "size": "1024x720"
+    },
+    {
+      "x": "45",
+      "y": "12",
+      "title": "ReadAlong",
+      "icon": "img/icons/audio.svg",
+      "link": "resources/audio/ch3.mp3",
+      "type": "audio",
+      "size": "1024x720"
+    }
+  ],
+  "6": [
+    {
+      "x": "0",
+      "y": "10",
+      "title": "Flashcard",
+      "icon": "img/icons/flashCard.svg",
+      "link": "resources/Interactivities/flashcard_Page_6/index.html",
+      "type": "iframe",
+      "size": "1024x720"
+    },
+    {
+      "x": "0",
+      "y": "22",
+      "title": "Speaking",
+      "icon": "img/icons/microphone.svg",
+      "link": "resources/Interactivities/speaking_Page_6/index.html",
+      "type": "iframe",
+      "size": "1024x720"
+    }
+  ],
+  "7": [
+    {
+      "x": "0",
+      "y": "10",
+      "title": "Interactivity",
+      "icon": "img/icons/interactivities.svg",
+      "link": "resources/Interactivities/Page_18/index.html",
+      "type": "iframe",
+      "size": "1024x720"
+    },
+    {
+      "x": "60",
+      "y": "8",
+      "title": "Animation",
+      "icon": "img/icons/video.svg",
+      "link": "resources/Animations/ch4.mp4",
+      "type": "video",
+      "size": "1024x720"
+    },
+    {
+      "x": "45",
+      "y": "12",
+      "title": "ReadAlong",
+      "icon": "img/icons/audio.svg",
+      "link": "resources/audio/ch4.mp3",
+      "type": "audio",
+      "size": "1024x720"
+    }
+  ],
+  "9": [
+    {
+      "x": "60",
+      "y": "8",
+      "title": "Animation",
+      "icon": "img/icons/video.svg",
+      "link": "resources/Animations/ch5.mp4",
+      "type": "video",
+      "size": "1024x720"
+    },
+    {
+      "x": "45",
+      "y": "12",
+      "title": "ReadAlong",
+      "icon": "img/icons/audio.svg",
+      "link": "resources/audio/ch5.mp3",
+      "type": "audio",
+      "size": "1024x720"
+    }
+  ],
+  "11": [
+    {
+      "x": "60",
+      "y": "8",
+      "title": "Animation",
+      "icon": "img/icons/video.svg",
+      "link": "resources/Animations/ch6.mp4",
+      "type": "video",
+      "size": "1024x720"
+    },
+    {
+      "x": "45",
+      "y": "12",
+      "title": "ReadAlong",
+      "icon": "img/icons/audio.svg",
+      "link": "resources/audio/ch6.mp3",
+      "type": "audio",
+      "size": "1024x720"
+    }
+  ],
+  "13": [
+    {
+      "x": "60",
+      "y": "8",
+      "title": "Animation",
+      "icon": "img/icons/video.svg",
+      "link": "resources/Animations/ch7.mp4",
+      "type": "video",
+      "size": "1024x720"
+    },
+    {
+      "x": "45",
+      "y": "12",
+      "title": "ReadAlong",
+      "icon": "img/icons/audio.svg",
+      "link": "resources/audio/ch7.mp3",
+      "type": "audio",
+      "size": "1024x720"
+    }
+  ],
+  "15": [
+    {
+      "x": "60",
+      "y": "8",
+      "title": "Animation",
+      "icon": "img/icons/video.svg",
+      "link": "resources/Animations/ch8.mp4",
+      "type": "video",
+      "size": "1024x720"
+    },
+    {
+      "x": "45",
+      "y": "12",
+      "title": "ReadAlong",
+      "icon": "img/icons/audio.svg",
+      "link": "resources/audio/ch8.mp3",
+      "type": "audio",
+      "size": "1024x720"
+    }
+  ],
+  "17": [
+    {
+      "x": "60",
+      "y": "8",
+      "title": "Animation",
+      "icon": "img/icons/video.svg",
+      "link": "resources/Animations/ch9.mp4",
+      "type": "video",
+      "size": "1024x720"
+    },
+    {
+      "x": "45",
+      "y": "12",
+      "title": "ReadAlong",
+      "icon": "img/icons/audio.svg",
+      "link": "resources/audio/ch9.mp3",
+      "type": "audio",
+      "size": "1024x720"
+    }
+  ],
+  "19": [
+    {
+      "x": "60",
+      "y": "8",
+      "title": "Animation",
+      "icon": "img/icons/video.svg",
+      "link": "resources/Animations/ch10.mp4",
+      "type": "video",
+      "size": "1024x720"
+    },
+    {
+      "x": "45",
+      "y": "12",
+      "title": "ReadAlong",
+      "icon": "img/icons/audio.svg",
+      "link": "resources/audio/ch10.mp3",
+      "type": "audio",
+      "size": "1024x720"
+    }
+  ]
+}

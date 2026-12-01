@@ -1,9 +1,11 @@
 import fs from "fs";
 import path from "path";
 
-const rootDir = path.resolve(process.cwd(), "..", "..");
-const sourcePath = path.join(rootDir, "media", "player-settings", "settings.json");
-const distDataDir = path.join(process.cwd(), "dist", "data");
+const packageDir = process.cwd();
+const srcSettingsPath = path.join(packageDir, "src", "data", "player-settings.json");
+const publicSettingsPath = path.join(packageDir, "public", "data", "player-settings.json");
+const distDir = path.join(packageDir, "dist");
+const distDataDir = path.join(distDir, "data");
 const fallback = {
   themeBgColor: "#3ea3e0",
   themeColor: "#3369a9",
@@ -14,11 +16,14 @@ const fallback = {
 };
 
 let settings = fallback;
-if (fs.existsSync(sourcePath)) {
-  settings = JSON.parse(fs.readFileSync(sourcePath, "utf8"));
+if (fs.existsSync(srcSettingsPath)) {
+  settings = JSON.parse(fs.readFileSync(srcSettingsPath, "utf8"));
+} else if (fs.existsSync(publicSettingsPath)) {
+  settings = JSON.parse(fs.readFileSync(publicSettingsPath, "utf8"));
 }
 
 fs.mkdirSync(distDataDir, { recursive: true });
+fs.writeFileSync(path.join(distDir, ".nojekyll"), "", "utf8");
 fs.writeFileSync(path.join(distDataDir, "player-settings.json"), JSON.stringify(settings, null, 2), "utf8");
 fs.writeFileSync(
   path.join(distDataDir, "player-settings.js"),

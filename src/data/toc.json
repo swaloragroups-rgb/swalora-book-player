@@ -1,5 +1,26 @@
 {
-  "toc": [],
+  "toc": [
+    {
+      "title": "demo",
+      "page": 1
+    },
+    {
+      "title": "demo",
+      "page": 4
+    },
+    {
+      "title": "demo",
+      "page": 8
+    },
+    {
+      "title": "demo",
+      "page": 12
+    },
+    {
+      "title": "demo",
+      "page": 16
+    }
+  ],
   "mediaToc": [],
   "interactiveToc": []
 }
