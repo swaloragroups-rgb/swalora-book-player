@@ -900,7 +900,9 @@ function generateInteractivitiesPlugin() {
 }
 
 export default defineConfig(({ command }) => ({
-  base: "./",
+  // GitHub Pages serves this project from a repository subpath. Keep local
+  // builds relative, but emit the correct subpath for the Pages deployment.
+  base: command === "build" ? "/swalora-book-player/" : "./",
   plugins: [
     react(), 
     tailwindcss(), 
