@@ -1,5 +1,16 @@
 @import "tailwindcss";
 
+/* --- Slide Board colour picker --- */
+.board-picker.react-colorful { display: grid; width: 100%; height: auto; gap: 10px 0; }
+.board-picker.has-dropper { grid-template-columns: 32px 1fr; }
+.board-picker .react-colorful__saturation { grid-column: 1 / -1; height: 200px; border: 0; border-radius: 4px; }
+.board-picker .react-colorful__hue,
+.board-picker .react-colorful__alpha { grid-column: -2; height: 16px; border-radius: 8px; }
+.board-picker .react-colorful__pointer { width: 18px; height: 18px; border-width: 3px; }
+.board-checker { background: repeating-conic-gradient(#cbd5e1 0 25%, #fff 0 50%) 0 0 / 8px 8px; }
+.no-spinner { appearance: textfield; }
+.no-spinner::-webkit-inner-spin-button { appearance: none; }
+
 /* ============================================
    E-Book Reader — Design System
    ============================================ */
@@ -386,13 +397,6 @@ header.fixed {
 }
 
 /* --- Custom Annotation Cursors --- */
-.cursor-pen,
-.cursor-pen .upper-canvas,
-.cursor-pen canvas {
-  cursor: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='24' height='24' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M17 3a2.85 2.83 0 1 1 4 4L7.5 20.5 2 22l1.5-5.5Z'%3E%3C/path%3E%3Cpath d='m15 5 4 4'%3E%3C/path%3E%3C/svg%3E")
-      0 24,
-    crosshair !important;
-}
 
 .cursor-highlighter,
 .cursor-highlighter .upper-canvas,

@@ -10,6 +10,12 @@ export interface BookConfig {
   bookWidth: number;
   bookHeight: number;
   pageExt: "webp" | "png" | "jpg";
+  themeBgColor?: string;
+  themeColor?: string;
+  themeColorActive?: string;
+  publisherName1?: string;
+  publisherName2?: string;
+  publisherSlogan?: string;
 }
 
 export interface TOCEntry {

@@ -3,7 +3,7 @@
 // ============================================
 // Shows a row of preset color swatches.
 // Clicking "Custom" opens react-colorful for any color.
-// Used by DrawingToolbar for pen and highlighter colors.
+// Used by DrawingToolbar for highlighter colors.
 // ============================================
 
 import { useState } from "react";
