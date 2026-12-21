@@ -20,11 +20,13 @@ jobs:
     steps:
       - name: Checkout repository
         uses: actions/checkout@v4
+        with:
+          lfs: true # audio and video are stored in Git LFS
 
       - name: Setup Node.js
         uses: actions/setup-node@v4
         with:
-          node-version: "20"
+          node-version: "24.11.1" # same npm as local, or npm ci rejects the lock file
           cache: "npm"
 
       - name: Install dependencies
