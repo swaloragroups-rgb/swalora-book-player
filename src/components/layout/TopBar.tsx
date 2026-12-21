@@ -15,24 +15,15 @@ import { useBookmarkStore } from "@/store/useBookmarkStore";
 import { useNotesStore } from "@/store/useNotesStore";
 import { useDrawingStore } from "@/store/useDrawingStore";
 import { useClickOutside } from "@/hooks/useClickOutside";
-import { useUIStore } from "@/store/useUIStore";
 
 export default function TopBar() {
   const config = getBookConfig();
   const currentPage = useBookStore((s) => s.currentPage);
-  const totalPages = useBookStore((s) => s.totalPages);
   const setPage = useBookStore((s) => s.setPage);
 
-  const settings = (window as any).__PLAYER_SETTINGS__ || {};
-  const publisherName1 = settings.publisherName1 || 'BURLINGTON';
-  const publisherName2 = settings.publisherName2 || 'ENGLISH';
-  const publisherSlogan = settings.publisherSlogan || 'The Publisher That Cares';
-
-  // Reading progress percentage
-  const progress =
-    totalPages > 1 ? ((currentPage - 1) / (totalPages - 1)) * 100 : 0;
-
-  const isTrackerVisible = useUIStore((s) => s.isTrackerVisible);
+  const publisherName1 = config.publisherName1 || "BURLINGTON";
+  const publisherName2 = config.publisherName2 || "ENGLISH";
+  const publisherSlogan = config.publisherSlogan || "The Publisher That Cares";
 
   return (
     <header id="topbar" className="fixed top-0 left-0 right-0 z-50 no-print">
@@ -83,23 +74,10 @@ export default function TopBar() {
         <div className="relative z-30 flex items-center gap-3 sm:gap-4 md:gap-5 mr-1">
           <BookmarkDropdown currentPage={currentPage} setPage={setPage} />
           <HighlightsDropdown setPage={setPage} />
-          <NotesDropdown currentPage={currentPage} setPage={setPage} />
         </div>
       </div>
 
       {/* Progress Bar — conditionally visible */}
-      <div
-        className="w-full bg-[var(--theme-bgcolor-strong)] relative z-20 overflow-hidden transition-all duration-300"
-        style={{ height: isTrackerVisible ? '4px' : '0px' }}
-      >
-        <div
-          className="h-full transition-all duration-500 ease-out"
-          style={{
-            width: `${progress}%`,
-            background: "linear-gradient(90deg, var(--theme-color-active), var(--theme-color), var(--theme-bgcolor))",
-          }}
-        />
-      </div>
     </header>
   );
 }
@@ -196,7 +174,7 @@ function HighlightsDropdown({ setPage }: { setPage: (p: number) => void }) {
 }
 
 // ── Notes Dropdown ───────────────────────────────────────────────────
-function NotesDropdown({
+export function _NotesDropdown({
   currentPage: _currentPage,
   setPage,
 }: {

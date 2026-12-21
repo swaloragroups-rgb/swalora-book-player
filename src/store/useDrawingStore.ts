@@ -8,17 +8,13 @@ import { getStorageItem, setStorageItem } from "@/utils/storage";
 
 interface DrawingState {
   activeTool: DrawingTool;
-  penColor: string;
   highlightColor: string;
-  penWidth: number;
   isToolbarOpen: boolean;
   canvasData: Record<number, string>;
 
   // Actions
   setTool: (tool: DrawingTool) => void;
-  setPenColor: (color: string) => void;
   setHighlightColor: (color: string) => void;
-  setPenWidth: (width: number) => void;
   saveCanvas: (pageNum: number, json: string) => void;
   clearCanvas: (pageNum: number) => void;
   toggleToolbar: () => void;
@@ -29,19 +25,13 @@ interface DrawingState {
 
 export const useDrawingStore = create<DrawingState>((set, get) => ({
   activeTool: "none",
-  penColor: "#3b82f6", // Blue
-  highlightColor: "#60a5fa", // Light Blue
-  penWidth: 2,
+  highlightColor: "#60a5fa66", // Light blue, 40% opacity
   isToolbarOpen: false,
   canvasData: getStorageItem<Record<number, string>>("canvas_data", {}),
 
   setTool: (tool) => set({ activeTool: tool }),
 
-  setPenColor: (color) => set({ penColor: color }),
-
   setHighlightColor: (color) => set({ highlightColor: color }),
-
-  setPenWidth: (width) => set({ penWidth: width }),
 
   saveCanvas: (pageNum, json) => {
     set((s) => {

@@ -2,7 +2,7 @@
 // DrawingCanvas — Fabric.js drawing overlay for the book
 // ============================================
 // Single transparent canvas overlay that sits ON TOP of the book container
-// (outside react-pageflip's DOM so it gets full pointer events).
+// (outside turn.js's DOM so it gets full pointer events).
 // Per-page state persisted to localStorage via useDrawingStore.
 //
 // In DOUBLE mode the canvas covers two pages side-by-side.
@@ -23,9 +23,7 @@ export default function DrawingCanvas() {
 
   const {
     activeTool,
-    penColor,
     highlightColor,
-    penWidth,
     canvasData,
     saveCanvas,
     clearCanvas,
@@ -36,10 +34,17 @@ export default function DrawingCanvas() {
   const totalPages = useBookStore((s) => s.totalPages);
   const isActive = activeTool !== "none";
 
+  // A cover/back page is rendered alone by turn.js even in double mode.
+  // Treat it as a single visible page so the adjacent page's annotations do
+  // not get merged onto the cover.
+  const isCoverPage = viewMode === "double" && currentPage === 1;
+  const isBackPage =
+    viewMode === "double" && currentPage === totalPages && totalPages % 2 === 0;
+
   // In double mode the right page is currentPage + 1 (if it exists)
   const leftPage = currentPage;
   const rightPage =
-    viewMode === "double" && currentPage + 1 <= totalPages
+    viewMode === "double" && !isCoverPage && !isBackPage && currentPage + 1 <= totalPages
       ? currentPage + 1
       : null;
 
@@ -194,15 +199,8 @@ export default function DrawingCanvas() {
       fc.isDrawingMode = true;
       const brush = new PencilBrush(fc);
 
-      if (activeTool === "pen") {
-        brush.color = penColor;
-        brush.width = penWidth;
-      } else if (activeTool === "highlighter") {
-        const hex = highlightColor;
-        const r = parseInt(hex.slice(1, 3), 16);
-        const g = parseInt(hex.slice(3, 5), 16);
-        const b = parseInt(hex.slice(5, 7), 16);
-        brush.color = `rgba(${r}, ${g}, ${b}, 0.4)`;
+      if (activeTool === "highlighter") {
+        brush.color = highlightColor;
         brush.width = 20;
       }
 
@@ -214,8 +212,11 @@ export default function DrawingCanvas() {
       fc.dispose();
       fabricRef.current = null;
     };
+    // Re-initialize when the drawing tool is activated after the book has
+    // finished measuring. This prevents a zero-size canvas from disabling
+    // drawing on the first click.
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [currentPage, viewMode]);
+  }, [currentPage, viewMode, activeTool]);
 
   // ── Update drawing mode when tool changes ──────────────────────────
   useEffect(() => {
@@ -230,22 +231,14 @@ export default function DrawingCanvas() {
     fc.isDrawingMode = true;
     const brush = new PencilBrush(fc);
 
-    if (activeTool === "pen") {
-      brush.color = penColor;
-      brush.width = penWidth;
-    } else if (activeTool === "highlighter") {
-      // Use an rgba color for semi-transparent highlighter strokes
-      const hex = highlightColor;
-      const r = parseInt(hex.slice(1, 3), 16);
-      const g = parseInt(hex.slice(3, 5), 16);
-      const b = parseInt(hex.slice(5, 7), 16);
-      brush.color = `rgba(${r}, ${g}, ${b}, 0.4)`;
+    if (activeTool === "highlighter") {
+      brush.color = highlightColor;
       brush.width = 20;
     }
 
     fc.freeDrawingBrush = brush;
     fc.freeDrawingCursor = "inherit";
-  }, [activeTool, penColor, highlightColor, penWidth]);
+  }, [activeTool, highlightColor]);
 
   // ── Auto-save on every path created ────────────────────────────────
   const handlePathCreated = useCallback(() => {
@@ -262,7 +255,7 @@ export default function DrawingCanvas() {
     return () => {
       fc.off("path:created", handlePathCreated);
     };
-  }, [handlePathCreated]);
+  }, [handlePathCreated, activeTool, currentPage, viewMode]);
 
   // ── Resize canvas when container resizes ───────────────────────────
   useEffect(() => {
@@ -278,6 +271,7 @@ export default function DrawingCanvas() {
         const h = entry.contentRect.height;
         try {
           currentFc.setDimensions({ width: w, height: h });
+          currentFc.calcOffset();
           currentFc.renderAll();
         } catch {
           // Canvas may have been disposed between observer fire and here
@@ -300,14 +294,12 @@ export default function DrawingCanvas() {
   return (
     <div
       ref={containerRef}
-      className={`absolute inset-0 z-20 ${
-        activeTool === "pen"
-          ? "cursor-pen"
-          : activeTool === "highlighter"
-            ? "cursor-highlighter"
-            : ""
+      className={`absolute inset-0 z-40 ${
+        activeTool === "highlighter" ? "cursor-highlighter" : ""
       }`}
       style={{
+        left: isCoverPage ? "50%" : 0,
+        width: isCoverPage || isBackPage ? "50%" : "100%",
         pointerEvents: isActive ? "auto" : "none",
         touchAction: "none",
       }}

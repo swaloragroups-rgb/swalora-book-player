@@ -9,7 +9,6 @@ import { useNotesStore } from "@/store/useNotesStore";
 import { useDrawingStore } from "@/store/useDrawingStore";
 import { useUIStore } from "@/store/useUIStore";
 import { initStoragePrefix, initPageAspectRatio } from "@/utils/constants";
-// import AccessibilityPanel from "./accessibility/AccessibilityPanel";
 import type { BookConfig } from "@/types/book.types";
 import PreLoader from "@/components/layout/PreLoader";
 import AppLayout from "@/components/layout/AppLayout";
@@ -119,7 +118,6 @@ function Player() {
 
       {/* Main App */}
       <AppLayout />
-      {/* <AccessibilityPanel /> */}
     </>
   );
 }

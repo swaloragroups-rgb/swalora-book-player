@@ -1,9 +1,6 @@
 import type { TOCEntry } from "@/types/book.types";
 import {
   fetchBookDataJson,
-  getRuntimeBookToc,
-  isFileProtocol,
-  loadBookDataScript,
 } from "@/utils/runtimeData";
 
 export interface FullTOCData {
@@ -25,14 +22,9 @@ function normalizeTocData(data: FullTOCData | null | undefined): FullTOCData {
 export async function loadTocData(): Promise<FullTOCData> {
   if (_tocData) return _tocData;
 
-  if (isFileProtocol()) {
-    await loadBookDataScript("./data/toc.js");
-    _tocData = normalizeTocData(getRuntimeBookToc<FullTOCData>());
-  } else {
-    _tocData = normalizeTocData(
-      await fetchBookDataJson<FullTOCData>("./data/toc.json", "toc.json"),
-    );
-  }
+  _tocData = normalizeTocData(
+    await fetchBookDataJson<FullTOCData>("./data/toc.json", "toc.json"),
+  );
 
   return _tocData;
 }

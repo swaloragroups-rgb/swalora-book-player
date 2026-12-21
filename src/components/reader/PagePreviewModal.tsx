@@ -7,9 +7,9 @@
 // Close on X button, backdrop click, or Escape key.
 // ============================================
 
-import { useEffect } from "react";
+import { useEffect, useState } from "react";
 import { motion, AnimatePresence } from "framer-motion";
-import { X } from "lucide-react";
+import { Maximize2, Minimize2, X } from "lucide-react";
 import { getPageImagePath } from "@/utils/pageCalculations";
 
 interface PagePreviewModalProps {
@@ -24,6 +24,7 @@ export default function PagePreviewModal({
   pageNum,
 }: PagePreviewModalProps) {
   const src = getPageImagePath(pageNum);
+  const [isFullscreen, setIsFullscreen] = useState(false);
 
   // Close on Escape key
   useEffect(() => {
@@ -38,6 +39,7 @@ export default function PagePreviewModal({
     return () => {
       document.removeEventListener("keydown", handleKey);
       document.body.style.overflow = "";
+      setIsFullscreen(false);
     };
   }, [isOpen, onClose]);
 
@@ -58,10 +60,13 @@ export default function PagePreviewModal({
             animate={{ scale: 1, opacity: 1, y: 0 }}
             exit={{ scale: 0.92, opacity: 0, y: 30 }}
             transition={{ type: "spring", damping: 25, stiffness: 300 }}
-            className="relative flex flex-col rounded-none sm:rounded-xl overflow-hidden shadow-2xl w-full sm:w-auto"
+            className={`relative flex flex-col overflow-hidden shadow-2xl ${
+              isFullscreen ? "h-screen w-screen rounded-none" : "w-full rounded-none sm:w-auto sm:rounded-xl"
+            }`}
             style={{
-              width: "min(96vw, 820px)",
-              maxHeight: "93vh",
+              width: isFullscreen ? "100vw" : "min(96vw, 820px)",
+              height: isFullscreen ? "100vh" : undefined,
+              maxHeight: isFullscreen ? "100vh" : "93vh",
             }}
             onClick={(e) => e.stopPropagation()}
           >
@@ -71,25 +76,33 @@ export default function PagePreviewModal({
                 Page {pageNum}
               </span>
 
-              {/* Close button */}
-              <button
-                onClick={onClose}
-                className="flex h-8 w-8 items-center justify-center rounded-full bg-white/20 text-white transition-all hover:bg-white/40 hover:scale-110 active:scale-95"
-                title="Close"
-              >
-                <X size={20} strokeWidth={2.5} />
-              </button>
+              <div className="flex items-center gap-2">
+                <button
+                  onClick={() => setIsFullscreen((value) => !value)}
+                  className="flex h-8 w-8 items-center justify-center rounded-full bg-white/20 text-white transition-all hover:bg-white/40 hover:scale-110 active:scale-95"
+                  title={isFullscreen ? "Exit fullscreen" : "Fullscreen"}
+                >
+                  {isFullscreen ? <Minimize2 size={18} /> : <Maximize2 size={18} />}
+                </button>
+                <button
+                  onClick={onClose}
+                  className="flex h-8 w-8 items-center justify-center rounded-full bg-white/20 text-white transition-all hover:bg-white/40 hover:scale-110 active:scale-95"
+                  title="Close"
+                >
+                  <X size={20} strokeWidth={2.5} />
+                </button>
+              </div>
             </div>
 
             {/* Scrollable page content */}
             <div
-              className="flex-1 overflow-y-auto bg-white"
-              style={{ maxHeight: "calc(90vh - 48px)" }}
+              className="flex-1 overflow-y-auto bg-white px-4 sm:px-10 lg:px-16"
+              style={{ maxHeight: isFullscreen ? "calc(100vh - 48px)" : "calc(90vh - 48px)" }}
             >
               <img
                 src={src}
                 alt={`Page ${pageNum} - Preview`}
-                className="w-full h-auto object-contain select-none"
+                className="mx-auto h-auto max-w-full w-auto object-contain select-none"
                 draggable={false}
               />
             </div>

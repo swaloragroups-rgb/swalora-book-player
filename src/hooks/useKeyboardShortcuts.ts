@@ -8,7 +8,7 @@ import { useUIStore } from "@/store/useUIStore";
 import { useFullscreen } from "./useFullscreen";
 
 export function useKeyboardShortcuts() {
-  const { nextPage, prevPage, setPage, zoomIn, zoomOut, resetZoom, totalPages } =
+  const { nextPage, prevPage, setPage, totalPages } =
     useBookStore();
   const { setActiveModal } = useUIStore();
   const { toggleFullscreen } = useFullscreen();
@@ -18,11 +18,6 @@ export function useKeyboardShortcuts() {
   useHotkeys("left, ArrowLeft", () => prevPage(), { preventDefault: true });
   useHotkeys("home", () => setPage(1), { preventDefault: true });
   useHotkeys("end", () => setPage(totalPages), { preventDefault: true });
-
-  // Zoom
-  useHotkeys("equal, plus", () => zoomIn(), { preventDefault: true });
-  useHotkeys("minus", () => zoomOut(), { preventDefault: true });
-  useHotkeys("0", () => resetZoom(), { preventDefault: true });
 
   // Fullscreen
   useHotkeys("f", () => toggleFullscreen(), { preventDefault: true });

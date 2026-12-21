@@ -35,6 +35,14 @@ export function getSpreadPages(
 }
 
 /**
+ * First page of the double-page spread that contains `page`.
+ * The cover stands alone, then spreads are [2, 3], [4, 5], …
+ */
+export function getSpreadStart(page: number): number {
+  return page > 1 && page % 2 === 1 ? page - 1 : page;
+}
+
+/**
  * Get the page image path.
  */
 export function getPageImagePath(pageNum: number, ext?: string): string {

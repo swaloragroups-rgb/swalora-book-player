@@ -1,15 +1,5 @@
-type PlayerSettings = {
-  themeBgColor?: string;
-  themeColor?: string;
-  themeColorActive?: string;
-  publisherName1?: string;
-  publisherName2?: string;
-  publisherSlogan?: string;
-};
-
-type RuntimeWindow = Window & {
-  __PLAYER_SETTINGS__?: PlayerSettings;
-};
+import { loadBookConfig } from "@/config/book.config";
+import type { BookConfig } from "@/types/book.types";
 
 const DEFAULT_COLORS = {
   themeBgColor: "#3ea3e0",
@@ -17,38 +7,14 @@ const DEFAULT_COLORS = {
   themeColorActive: "#db6c11",
 };
 
-function getRuntimeWindow(): RuntimeWindow {
-  return window as RuntimeWindow;
-}
-
 function isValidCssColor(value: unknown): value is string {
   return typeof value === "string" && value.trim().length > 0 && CSS.supports("color", value.trim());
 }
 
-function loadScript(relativePath: string): Promise<boolean> {
-  return new Promise((resolve) => {
-    const script = document.createElement("script");
-    script.src = relativePath;
-    script.async = true;
-    script.onload = () => resolve(true);
-    script.onerror = () => resolve(false);
-    document.head.appendChild(script);
-  });
-}
-
-async function loadPlayerSettings(): Promise<PlayerSettings> {
-  const runtimeWindow = getRuntimeWindow();
-  if (runtimeWindow.__PLAYER_SETTINGS__) return runtimeWindow.__PLAYER_SETTINGS__;
-
-  if (window.location.protocol === "file:") {
-    await loadScript("./data/player-settings.js");
-    return runtimeWindow.__PLAYER_SETTINGS__ || {};
-  }
-
+async function loadPlayerSettings(): Promise<Pick<BookConfig, "themeBgColor" | "themeColor" | "themeColorActive">> {
   try {
-    const response = await fetch("./data/player-settings.json", { cache: "no-store" });
-    if (!response.ok) return {};
-    return (await response.json()) as PlayerSettings;
+    const config = await loadBookConfig();
+    return config;
   } catch {
     return {};
   }
@@ -58,7 +24,7 @@ function setVar(name: string, value: string) {
   document.documentElement.style.setProperty(name, value);
 }
 
-function applyTheme(settings: PlayerSettings) {
+function applyTheme(settings: Pick<BookConfig, "themeBgColor" | "themeColor" | "themeColorActive">) {
   const bg = isValidCssColor(settings.themeBgColor) ? settings.themeBgColor.trim() : DEFAULT_COLORS.themeBgColor;
   const primary = isValidCssColor(settings.themeColor) ? settings.themeColor.trim() : DEFAULT_COLORS.themeColor;
   const active = isValidCssColor(settings.themeColorActive)
@@ -91,6 +57,5 @@ function applyTheme(settings: PlayerSettings) {
 
 export async function initPlayerTheme() {
   const settings = await loadPlayerSettings();
-  getRuntimeWindow().__PLAYER_SETTINGS__ = settings;
   applyTheme(settings);
 }

@@ -8,29 +8,24 @@ import React, {
 import { ChevronLeft, ChevronRight, RefreshCw } from "lucide-react";
 import { useBookStore } from "@/store/useBookStore";
 import { useBookmarkStore } from "@/store/useBookmarkStore";
-import { usePageFlipSound } from "@/hooks/usePageFlipSound";
 import { useResponsive } from "@/hooks/useResponsive";
-import { getPageImagePath } from "@/utils/pageCalculations";
+import { getPageImagePath, getSpreadStart } from "@/utils/pageCalculations";
 import { PAGE_ASPECT_RATIO } from "@/utils/constants";
 import type { InteractiveItem } from "@/types/book.types";
 import PageOverlay from "@/components/interactive/PageOverlay";
 import ActivityModal from "@/components/interactive/ActivityModal";
 import VideoModal from "@/components/interactive/VideoModal";
 import AudioPlayer from "@/components/interactive/AudioPlayer";
-import ThumbnailStrip from "@/components/reader/ThumbnailStrip";
 import PagePreviewModal from "@/components/reader/PagePreviewModal";
 import DrawingCanvas from "@/components/annotations/DrawingCanvas";
 import DrawingToolbar from "@/components/annotations/DrawingToolbar";
 import { useDrawingStore } from "@/store/useDrawingStore";
 import { motion, AnimatePresence } from "framer-motion";
-// @ts-ignore
-import HTMLFlipBook from "react-pageflip";
-
-const FlipBook = HTMLFlipBook as any;
+import TurnBook from "./TurnBook";
 
 /**
- * Determine if the current page is a "single" page in double mode with showCover.
- * With showCover={true}, react-pageflip renders:
+ * Determine if the current page is shown alone in double mode.
+ * turn.js renders:
  * - Page 1 (cover): single page on the RIGHT half of the spread area
  * - Last page (if even count): single page on the LEFT half
  * - All other pages: full two-page spread
@@ -56,23 +51,15 @@ export default function BookViewer() {
     currentPage,
     totalPages,
     viewMode,
-    zoomLevel,
     setPage,
     nextPage,
     prevPage,
     setViewMode,
   } = useBookStore();
 
-  const { playFlip } = usePageFlipSound();
   const { isMobile } = useResponsive();
   const containerRef = useRef<HTMLDivElement>(null);
-  const bookRef = useRef<any>(null);
   const [containerSize, setContainerSize] = useState({ w: 0, h: 0 });
-
-  // Track whether the flipbook component is ready to accept programmatic page changes
-  const flipbookReadyRef = useRef(false);
-  // Flag to suppress store→flipbook sync when the change originated from a flip event
-  const suppressSyncRef = useRef(false);
 
   // Direction tracking for single-mode animations
   const prevPageRef = useRef(currentPage);
@@ -125,25 +112,20 @@ export default function BookViewer() {
 
   const handlePageClick = useCallback(
     (pageNum: number) => {
-      // Don't open preview modal when drawing tool is active
       if (drawingTool !== "none") return;
       setPreviewPage(pageNum);
     },
     [drawingTool],
   );
 
-  // ── Force remount key ──────────────────────────────────────────────
-  const [remountKey, setRemountKey] = useState(0);
-  const startPageRef = useRef(0); // 0-indexed start page for react-pageflip
-
-  // When viewMode changes, trigger a remount and preserve the current page
+  // In double mode the store always holds the first page of the spread, which
+  // is what the drawing canvas and prev/next steps rely on.
   useEffect(() => {
-    flipbookReadyRef.current = false;
-    suppressSyncRef.current = false;
-    startPageRef.current = currentPage - 1;
-    setRemountKey((k) => k + 1);
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [viewMode]);
+    const spreadStart = getSpreadStart(currentPage);
+    if (viewMode === "double" && currentPage !== spreadStart) {
+      setPage(spreadStart);
+    }
+  }, [currentPage, viewMode, setPage]);
 
   // ── Measure container ──────────────────────────────────────────────
   useEffect(() => {
@@ -205,77 +187,6 @@ export default function BookViewer() {
   const handleNext = useCallback(() => {
     nextPage();
   }, [nextPage]);
-
-  // ── Sync store → flipbook ──────────────────────────────────────────
-  // We track the intended target separately from the suppress flag so
-  // that onPage can distinguish "I caused this flip" from "user dragged".
-  const targetPageRef = useRef<number>(currentPage);
-
-  useEffect(() => {
-    if (viewMode !== "double") return;
-
-    targetPageRef.current = currentPage;
-
-    // If the flip was initiated by the flipbook itself, the suppressSyncRef
-    // will be true — skip driving it again to avoid a feedback loop.
-    if (suppressSyncRef.current) {
-      suppressSyncRef.current = false;
-      return;
-    }
-
-    // Give the flipbook a short moment to be ready (especially on remount).
-    const timer = setTimeout(() => {
-      const pf = bookRef.current?.pageFlip();
-      if (!pf) return;
-
-      try {
-        const targetIndex = currentPage - 1;
-        const currentIndex = pf.getCurrentPageIndex();
-
-        if (typeof currentIndex !== "number" || currentIndex === targetIndex)
-          return;
-
-        const distance = Math.abs(targetIndex - currentIndex);
-
-        // For adjacent pages (prev/next button): use flip() for the nice animation.
-        // For large jumps (TOC, go-to-page, notes): use turnToPage() for instant,
-        // reliable navigation — avoids fighting an in-progress flip animation.
-        if (distance <= 2 && typeof pf.flip === "function") {
-          pf.flip(targetIndex);
-        } else if (typeof pf.turnToPage === "function") {
-          pf.turnToPage(targetIndex);
-        } else if (typeof pf.flip === "function") {
-          pf.flip(targetIndex);
-        }
-      } catch (err) {
-        console.warn("Flipbook sync failed:", err);
-      }
-    }, 80);
-
-    return () => clearTimeout(timer);
-  }, [currentPage, viewMode]);
-
-  // ── Handle flipbook page changes ──────────────────────────────────
-  const onPage = useCallback(
-    (e: any) => {
-      const newPage = e.data + 1;
-      if (!flipbookReadyRef.current) {
-        flipbookReadyRef.current = true;
-      }
-
-      playFlip();
-
-      // If the flipbook landed exactly where we told it to go, just mark
-      // ready — don't update the store (avoids the feedback loop).
-      if (newPage === targetPageRef.current) return;
-
-      // The user physically flipped to a different page — update the store,
-      // and suppress the next store→flipbook sync to avoid a loop.
-      suppressSyncRef.current = true;
-      setPage(newPage);
-    },
-    [playFlip, setPage],
-  );
 
   // ── Keyboard navigation ────────────────────────────────────────────
   useEffect(() => {
@@ -352,7 +263,7 @@ export default function BookViewer() {
         id="book-container"
         className="relative flex items-center justify-center drop-shadow-2xl"
         style={{
-          transform: `scale(${zoomLevel}) translateX(${translateOffset})`,
+          transform: `translateX(${translateOffset})`,
           transformOrigin: "center center",
           transition: "transform 0.4s ease-out",
           width:
@@ -366,37 +277,22 @@ export default function BookViewer() {
         {viewMode === "double" &&
           pageDimensions.pageWidth > 0 &&
           pageDimensions.pageHeight > 0 && (
-            <FlipBook
-              key={`flipbook-double-${remountKey}`}
-              width={pageDimensions.pageWidth}
-              height={pageDimensions.pageHeight}
-              size="fixed"
-              minWidth={300}
-              maxWidth={1000}
-              minHeight={400}
-              maxHeight={1500}
-              maxShadowOpacity={0.5}
-              showCover={true}
-              startPage={startPageRef.current}
-              usePortrait={false}
-              ref={bookRef}
-              onFlip={onPage}
-              className="flip-book"
-              flippingTime={1000}
-              disableFlipByClick={true}
-              clickEventForward={true}
-              showPageCorners={false}
-              useMouseEvents={false}
-            >
-              {Array.from({ length: totalPages }).map((_, i) => (
+            <TurnBook
+              key={totalPages}
+              page={currentPage}
+              totalPages={totalPages}
+              pageWidth={pageDimensions.pageWidth}
+              pageHeight={pageDimensions.pageHeight}
+              disabled={drawingTool !== "none"}
+              onPageChange={setPage}
+              renderPage={(pageNum) => (
                 <PageImage
-                  key={i}
-                  pageNum={i + 1}
+                  pageNum={pageNum}
                   onItemClick={handleItemClick}
                   onPageClick={handlePageClick}
                 />
-              ))}
-            </FlipBook>
+              )}
+            />
           )}
 
 
@@ -423,7 +319,6 @@ export default function BookViewer() {
                   exit="exit"
                   transition={{ duration: 0.3, ease: "easeOut" }}
                   className="absolute inset-0"
-                  onAnimationStart={playFlip}
                 >
                   <PageImage
                     pageNum={currentPage}
@@ -450,7 +345,6 @@ export default function BookViewer() {
       <BookmarkCorner page={currentPage} setPage={setPage} />
 
       {/* ── Thumbnail Strip ────────────────────────────────────────── */}
-      <ThumbnailStrip />
 
       {/* ── Drawing Toolbar Panel ──────────────────────────────────── */}
       <DrawingToolbar />
@@ -480,12 +374,13 @@ export default function BookViewer() {
         rect={modal.rect}
       />
 
-      {/* ── Page Preview Modal ─────────────────────────────────────── */}
       <PagePreviewModal
         isOpen={previewPage !== null}
         onClose={() => setPreviewPage(null)}
         pageNum={previewPage ?? 1}
       />
+
+      {/* ── Page Preview Modal ─────────────────────────────────────── */}
     </div>
   );
 }
@@ -507,7 +402,7 @@ const PageImage = React.forwardRef<HTMLDivElement, PageImageProps>(
     return (
       <div
         ref={ref}
-        className="page bg-white relative overflow-hidden flex items-center justify-center border-x border-gray-100 cursor-pointer"
+        className="page h-full w-full bg-white relative overflow-hidden flex items-center justify-center border-x border-gray-100 cursor-pointer"
         onClick={() => onPageClick?.(pageNum)}
       >
         {/* Loading skeleton with shimmer */}
@@ -597,7 +492,8 @@ function BookmarkCorner({
   page: number;
   setPage: (p: number) => void;
 }) {
-  const isBooked = useBookmarkStore((s) => s.isBookmarked(page));
+  const bookmarks = useBookmarkStore((s) => s.bookmarks);
+  const isBooked = bookmarks.includes(page);
   const toggle = useBookmarkStore((s) => s.toggleBookmark);
 
   return (

@@ -10,45 +10,33 @@ import { useState, useRef } from "react";
 import { AnimatePresence, motion } from "framer-motion";
 import {
   Menu,
-  NotebookPen,
-  ZoomIn,
-  ZoomOut,
   BookOpen,
   FileText,
   Maximize,
   Minimize,
-  Focus,
-  Pen,
   Highlighter,
-  Image,
-  Volume2,
-  VolumeX,
   MoreHorizontal,
   X,
-  BarChart3,
+  Presentation,
 } from "lucide-react";
 import { useBookStore } from "@/store/useBookStore";
 import { useUIStore } from "@/store/useUIStore";
 import { useDrawingStore } from "@/store/useDrawingStore";
-import { useSettingsStore } from "@/store/useSettingsStore";
 import { useFullscreen } from "@/hooks/useFullscreen";
 import { useResponsive } from "@/hooks/useResponsive";
 import { useClickOutside } from "@/hooks/useClickOutside";
 
 export default function Toolbar() {
-  const { isSidebarOpen, setSidebarOpen, setActiveModal, isTrackerVisible, toggleTracker } = useUIStore();
+  const { isSidebarOpen, setSidebarOpen, setActiveModal, setSlideBoardOpen } = useUIStore();
   const {
     currentPage,
     totalPages,
     setPage,
-    zoomIn,
-    zoomOut,
     viewMode,
     setViewMode,
   } = useBookStore();
   const { activeTool, setTool, toggleToolbar, isToolbarOpen } =
     useDrawingStore();
-  const { soundEnabled, toggleSound } = useSettingsStore();
   const { isFullscreen, toggleFullscreen } = useFullscreen();
   const { isMobile } = useResponsive();
   const [pageInput, setPageInput] = useState("");
@@ -72,6 +60,14 @@ export default function Toolbar() {
   // ── Overflow items (shown in "More" menu on mobile) ──────────────────
   const overflowItems = (
     <>
+      <OverflowItem
+        label="Slide Board"
+        icon={<Presentation size={18} />}
+        onClick={() => {
+          setSlideBoardOpen(true);
+          setShowOverflow(false);
+        }}
+      />
       {/* View Mode Toggle */}
       <OverflowItem
         label={viewMode === "double" ? "Single Page" : "Double Page"}
@@ -98,17 +94,6 @@ export default function Toolbar() {
         }}
       />
 
-      {/* Book Only Preview */}
-      <OverflowItem
-        label="Book Only Mode"
-        icon={<Focus size={18} />}
-        onClick={() => {
-          const ui = useUIStore.getState();
-          ui.setBookOnlyMode(!ui.isBookOnlyMode);
-          setShowOverflow(false);
-        }}
-      />
-
       {/* Spotlight */}
       <OverflowItem
         label="Spotlight"
@@ -123,35 +108,6 @@ export default function Toolbar() {
         }}
       />
 
-      {/* Sound Toggle */}
-      <OverflowItem
-        label={soundEnabled ? "Sound On" : "Sound Off"}
-        icon={soundEnabled ? <Volume2 size={18} /> : <VolumeX size={18} />}
-        onClick={() => {
-          toggleSound();
-          setShowOverflow(false);
-        }}
-      />
-
-      {/* Thumbnails */}
-      <OverflowItem
-        label="Thumbnails"
-        icon={<Image size={18} />}
-        onClick={() => {
-          useUIStore.getState().toggleThumbnailStrip();
-          setShowOverflow(false);
-        }}
-      />
-
-      {/* Tracker Toggle */}
-      <OverflowItem
-        label="Progress Tracker"
-        icon={<BarChart3 size={18} />}
-        onClick={() => {
-          useUIStore.getState().toggleTracker();
-          setShowOverflow(false);
-        }}
-      />
     </>
   );
 
@@ -211,42 +167,7 @@ export default function Toolbar() {
 
       <ToolSeparator />
 
-      {/* Add Note */}
-      <ToolButton
-        id="ebook-addnote"
-        title="Add Notes"
-        onClick={() => setActiveModal("notes")}
-      >
-        <NotebookPen size={isMobile ? 18 : 20} />
-      </ToolButton>
-
-      {/* Zoom */}
-      <ToolButton id="tool-zoom-in" title="Zoom In" onClick={zoomIn}>
-        <ZoomIn size={isMobile ? 18 : 20} />
-      </ToolButton>
-      <ToolButton id="tool-zoom-out" title="Zoom Out" onClick={zoomOut}>
-        <ZoomOut size={isMobile ? 18 : 20} />
-      </ToolButton>
-
-      <ToolSeparator />
-
       {/* Drawing Tools — always visible */}
-      <ToolButton
-        id="app-tool-pen"
-        title="Pen"
-        active={activeTool === "pen"}
-        onClick={() => {
-          if (activeTool === "pen") {
-            setTool("none");
-            if (isToolbarOpen) toggleToolbar();
-          } else {
-            setTool("pen");
-            if (!isToolbarOpen) toggleToolbar();
-          }
-        }}
-      >
-        <Pen size={isMobile ? 18 : 20} />
-      </ToolButton>
       <ToolButton
         id="app-tool-highlight"
         title="Highlighter"
@@ -262,6 +183,13 @@ export default function Toolbar() {
         }}
       >
         <Highlighter size={isMobile ? 18 : 20} />
+      </ToolButton>
+      <ToolButton
+        id="app-tool-slide-board"
+        title="Open Slide Board"
+        onClick={() => setSlideBoardOpen(true)}
+      >
+        <Presentation size={isMobile ? 18 : 20} />
       </ToolButton>
 
       {/* ── Desktop-only buttons ──────────────────────────────────── */}
@@ -293,18 +221,6 @@ export default function Toolbar() {
             {isFullscreen ? <Minimize size={20} /> : <Maximize size={20} />}
           </ToolButton>
 
-          {/* Book Only Preview */}
-          <ToolButton
-            id="app-btn-toggleres"
-            title="Show Book Only"
-            onClick={() => {
-              const ui = useUIStore.getState();
-              ui.setBookOnlyMode(!ui.isBookOnlyMode);
-            }}
-          >
-            <Focus size={20} />
-          </ToolButton>
-
           {/* Spotlight
           <ToolButton
             id="app-btn-spotlight"
@@ -316,35 +232,6 @@ export default function Toolbar() {
             </svg>
           </ToolButton> */}
 
-          <ToolSeparator />
-
-          {/* Sound Toggle */}
-          <ToolButton
-            id="soundToggle"
-            title="Page Flip Sound"
-            onClick={toggleSound}
-          >
-            {soundEnabled ? <Volume2 size={20} /> : <VolumeX size={20} />}
-          </ToolButton>
-
-          {/* Thumbnail */}
-          <ToolButton
-            id="app-tool-thumbnail"
-            title="Thumbnails"
-            onClick={() => useUIStore.getState().toggleThumbnailStrip()}
-          >
-            <Image size={20} />
-          </ToolButton>
-
-          {/* Tracker Toggle */}
-          <ToolButton
-            id="app-tool-tracker"
-            title="Progress Tracker"
-            active={isTrackerVisible}
-            onClick={toggleTracker}
-          >
-            <BarChart3 size={20} />
-          </ToolButton>
         </>
       )}
 
