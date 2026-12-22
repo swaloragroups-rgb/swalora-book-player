@@ -1,4 +1,7 @@
 @import "tailwindcss";
+/* Don't scan book assets / data (100+ MB) for class names — keeps CSS builds fast. */
+@source not "../public";
+@source not "../scripts";
 
 /* --- Slide Board colour picker --- */
 .board-picker.react-colorful { display: grid; width: 100%; height: auto; gap: 10px 0; }

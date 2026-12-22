@@ -2,7 +2,11 @@
 // Book Types — Core domain types for the e-book reader
 // ============================================
 
+/** Language the book is written in (scan, exercise rules and voice follow it). */
+export type BookLanguage = "english" | "hindi" | "sanskrit";
+
 export interface BookConfig {
+  language: BookLanguage;
   subject: string;
   class: string;
   id: string;
@@ -23,6 +27,8 @@ export interface TOCEntry {
   page: number;
   unit?: number;
   isUnitHeader?: boolean;
+  /** Optional: last page to read aloud. Found by scanning when missing. */
+  readUntil?: number;
 }
 
 export interface InteractiveItem {

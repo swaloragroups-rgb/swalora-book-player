@@ -7,7 +7,6 @@ import React, {
 } from "react";
 import { ChevronLeft, ChevronRight, RefreshCw } from "lucide-react";
 import { useBookStore } from "@/store/useBookStore";
-import { useBookmarkStore } from "@/store/useBookmarkStore";
 import { useResponsive } from "@/hooks/useResponsive";
 import { getPageImagePath, getSpreadStart } from "@/utils/pageCalculations";
 import { PAGE_ASPECT_RATIO } from "@/utils/constants";
@@ -342,7 +341,6 @@ export default function BookViewer() {
         isMobile={isMobile}
       />
 
-      <BookmarkCorner page={currentPage} setPage={setPage} />
 
       {/* ── Thumbnail Strip ────────────────────────────────────────── */}
 
@@ -484,38 +482,3 @@ function NavButton({
   );
 }
 
-// ── Bookmark Corner ──────────────────────────────────────────────────
-
-function BookmarkCorner({
-  page,
-}: {
-  page: number;
-  setPage: (p: number) => void;
-}) {
-  const bookmarks = useBookmarkStore((s) => s.bookmarks);
-  const isBooked = bookmarks.includes(page);
-  const toggle = useBookmarkStore((s) => s.toggleBookmark);
-
-  return (
-    <button
-      id="takeBookmark"
-      onClick={() => toggle(page)}
-      className={`absolute top-3 right-4 sm:top-4 sm:right-8 z-50 transition-all duration-300 ${
-        isBooked
-          ? "text-yellow-500 drop-shadow-md scale-110"
-          : "text-gray-400 hover:text-yellow-400 hover:scale-110"
-      }`}
-      title="Toggle bookmark"
-    >
-      <svg
-        width={20}
-        height={28}
-        viewBox="0 0 28 36"
-        fill="currentColor"
-        className="sm:w-6 sm:h-8"
-      >
-        <path d="M0 0h28v36l-14-8-14 8V0z" />
-      </svg>
-    </button>
-  );
-}

@@ -84,7 +84,7 @@ export default function Sidebar() {
             animate={{ x: 0 }}
             exit={{ x: "-100%" }}
             transition={{ type: "spring", damping: 25, stiffness: 300 }}
-            className="fixed left-0 top-20 bottom-0 z-70 flex w-full sm:w-80 max-w-[100vw] sm:max-w-[85vw] flex-col bg-surface shadow-2xl no-print"
+            className="fixed left-0 top-[60px] sm:top-[68px] bottom-0 z-70 flex w-full sm:w-80 max-w-[100vw] sm:max-w-[85vw] flex-col bg-surface shadow-2xl no-print"
             role="navigation"
             aria-label="Table of Contents"
           >

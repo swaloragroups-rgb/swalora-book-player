@@ -7,10 +7,14 @@
 // Close on X button, backdrop click, or Escape key.
 // ============================================
 
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { motion, AnimatePresence } from "framer-motion";
-import { Maximize2, Minimize2, X } from "lucide-react";
+import { Loader2, Maximize2, Minimize2, Pause, Play, Square, Volume2, X } from "lucide-react";
 import { getPageImagePath } from "@/utils/pageCalculations";
+import { usePageReader } from "@/hooks/usePageReader";
+
+const headerBtn =
+  "flex h-8 w-8 items-center justify-center rounded-full bg-white/20 text-white transition-all hover:bg-white/40 hover:scale-110 active:scale-95 disabled:cursor-wait disabled:hover:scale-100";
 
 interface PagePreviewModalProps {
   isOpen: boolean;
@@ -25,13 +29,28 @@ export default function PagePreviewModal({
 }: PagePreviewModalProps) {
   const src = getPageImagePath(pageNum);
   const [isFullscreen, setIsFullscreen] = useState(false);
+  const reader = usePageReader(pageNum, isOpen);
+  const stopReading = reader.stop;
+  const activeWordRef = useRef<HTMLDivElement>(null);
+  const activeWord = reader.activeWordId === null ? undefined : reader.words[reader.activeWordId];
+
+  // Keep the word being read visible while the page scrolls.
+  useEffect(() => {
+    activeWordRef.current?.scrollIntoView({ block: "center", behavior: "smooth" });
+  }, [reader.sentenceWordIds]);
+
+  // The parent passes a new onClose on every render. Keep it in a ref so a
+  // re-render doesn't re-run the effect below (that would stop the reading and
+  // miss the Escape press that caused it).
+  const onCloseRef = useRef(onClose);
+  onCloseRef.current = onClose;
 
   // Close on Escape key
   useEffect(() => {
     if (!isOpen) return;
 
     const handleKey = (e: KeyboardEvent) => {
-      if (e.key === "Escape") onClose();
+      if (e.key === "Escape") onCloseRef.current();
     };
     document.addEventListener("keydown", handleKey);
     document.body.style.overflow = "hidden";
@@ -40,8 +59,9 @@ export default function PagePreviewModal({
       document.removeEventListener("keydown", handleKey);
       document.body.style.overflow = "";
       setIsFullscreen(false);
+      stopReading();
     };
-  }, [isOpen, onClose]);
+  }, [isOpen, stopReading]);
 
   return (
     <AnimatePresence>
@@ -77,6 +97,43 @@ export default function PagePreviewModal({
               </span>
 
               <div className="flex items-center gap-2">
+                {reader.status === "error" && reader.error && (
+                  <span className="hidden sm:inline text-white/90 text-xs mr-1">{reader.error}</span>
+                )}
+                {reader.checking && (
+                  <span className={headerBtn} title="Looking for text to read…">
+                    <Loader2 size={18} className="animate-spin" />
+                  </span>
+                )}
+                {reader.available && (
+                  <>
+                    {(reader.status === "idle" || reader.status === "error") && (
+                      <button onClick={reader.play} className={headerBtn} title="Read page aloud">
+                        <Volume2 size={18} />
+                      </button>
+                    )}
+                    {reader.status === "loading" && (
+                      <button disabled className={headerBtn} title="Scanning page…">
+                        <Loader2 size={18} className="animate-spin" />
+                      </button>
+                    )}
+                    {reader.status === "speaking" && (
+                      <button onClick={reader.pause} className={headerBtn} title="Pause reading">
+                        <Pause size={18} />
+                      </button>
+                    )}
+                    {reader.status === "paused" && (
+                      <button onClick={reader.resume} className={headerBtn} title="Resume reading">
+                        <Play size={18} />
+                      </button>
+                    )}
+                    {(reader.status === "speaking" || reader.status === "paused" || reader.status === "loading") && (
+                      <button onClick={reader.stop} className={headerBtn} title="Stop reading">
+                        <Square size={16} />
+                      </button>
+                    )}
+                  </>
+                )}
                 <button
                   onClick={() => setIsFullscreen((value) => !value)}
                   className="flex h-8 w-8 items-center justify-center rounded-full bg-white/20 text-white transition-all hover:bg-white/40 hover:scale-110 active:scale-95"
@@ -99,12 +156,31 @@ export default function PagePreviewModal({
               className="flex-1 overflow-y-auto bg-white px-4 sm:px-10 lg:px-16"
               style={{ maxHeight: isFullscreen ? "calc(100vh - 48px)" : "calc(90vh - 48px)" }}
             >
-              <img
-                src={src}
-                alt={`Page ${pageNum} - Preview`}
-                className="mx-auto h-auto max-w-full w-auto object-contain select-none"
-                draggable={false}
-              />
+              <div className="relative mx-auto w-fit max-w-full">
+                <img
+                  src={src}
+                  alt={`Page ${pageNum} - Preview`}
+                  className="block h-auto max-w-full w-auto object-contain select-none"
+                  draggable={false}
+                />
+
+                {/* Read-aloud highlight: only the word being spoken. Teal, because
+                    the book itself prints glossary words on yellow. */}
+                {activeWord && (
+                  <div
+                    ref={activeWordRef}
+                    aria-hidden
+                    data-reading-word
+                    className="pointer-events-none absolute rounded-sm bg-[#7fe3df] mix-blend-multiply"
+                    style={{
+                      left: `${activeWord[1] - 0.3}%`,
+                      top: `${activeWord[2] - 0.25}%`,
+                      width: `${activeWord[3] + 0.6}%`,
+                      height: `${activeWord[4] + 0.5}%`,
+                    }}
+                  />
+                )}
+              </div>
             </div>
 
             {/* Bottom border accent */}

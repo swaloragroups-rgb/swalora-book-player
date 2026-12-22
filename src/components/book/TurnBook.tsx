@@ -18,6 +18,9 @@ import { getSpreadStart } from "@/utils/pageCalculations";
 
 const $ = (window as any).jQuery;
 
+/** Pages rendered on each side of the current one, so flips are instant. */
+const PRELOAD_PAGES = 4;
+
 interface TurnBookProps {
   /** Page to show (1-indexed); either page of a spread works. */
   page: number;
@@ -50,6 +53,13 @@ export default function TurnBook({
   const [hosts] = useState(() =>
     Array.from({ length: totalPages }, () => document.createElement("div")),
   );
+
+  // Rendering every page would download and decode the whole book up front.
+  // Render pages as the reader gets near them, and keep them once rendered.
+  const renderedRef = useRef(new Set<number>());
+  for (let p = page - PRELOAD_PAGES; p <= page + 1 + PRELOAD_PAGES; p++) {
+    renderedRef.current.add(p);
+  }
 
   // ── Create / destroy the turn.js instance ──────────────────────────
   useLayoutEffect(() => {
@@ -156,7 +166,17 @@ export default function TurnBook({
   return (
     // isolate: keeps turn.js's page z-indexes below the drawing canvas
     <div ref={mountRef} className="isolate h-full w-full">
-      {hosts.map((host, i) => createPortal(renderPage(i + 1), host, i))}
+      {hosts.map((host, i) =>
+        createPortal(
+          renderedRef.current.has(i + 1) ? (
+            renderPage(i + 1)
+          ) : (
+            <div className="h-full w-full bg-white" />
+          ),
+          host,
+          i,
+        ),
+      )}
     </div>
   );
 }
