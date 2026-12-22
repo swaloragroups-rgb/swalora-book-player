@@ -6,7 +6,7 @@
 // ============================================
 
 import { motion } from "framer-motion";
-import TopBar from "./TopBar";
+import TopBar, { TOPBAR_HEIGHT } from "./TopBar";
 import Sidebar from "./Sidebar";
 import Toolbar from "./Toolbar";
 import BookViewer from "@/components/book/BookViewer";
@@ -29,9 +29,9 @@ export default function AppLayout() {
       className="relative flex h-screen w-screen flex-col overflow-hidden bg-surface-dim"
     >
       <motion.div
-            initial={{ y: -56 }}
+            initial={{ y: -TOPBAR_HEIGHT.desktop }}
             animate={{ y: 0 }}
-            exit={{ y: -56 }}
+            exit={{ y: -TOPBAR_HEIGHT.desktop }}
             transition={{ type: "spring", damping: 25, stiffness: 300 }}
           >
             <TopBar />
@@ -43,10 +43,9 @@ export default function AppLayout() {
       {/* Main Content Area */}
       <main
         id="page-wrapper"
-        className="flex flex-1 overflow-hidden transition-all duration-300"
+        className="flex flex-1 overflow-hidden transition-all duration-300 pt-[60px] sm:pt-[68px]"
         style={{
           backgroundColor: "var(--theme-surface-bg)",
-          paddingTop: 48,
           paddingBottom: isMobile ? 48 : 56,
         }}
       >

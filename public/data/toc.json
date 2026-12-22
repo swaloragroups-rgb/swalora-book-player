@@ -1,25 +1,15 @@
 {
   "toc": [
-    {
-      "title": "demo",
-      "page": 1
-    },
-    {
-      "title": "demo",
-      "page": 4
-    },
-    {
-      "title": "demo",
-      "page": 8
-    },
-    {
-      "title": "demo",
-      "page": 12
-    },
-    {
-      "title": "demo",
-      "page": 16
-    }
+    { "title": "1. Theme: Friendship", "page": 5, "readUntil": 5 },
+    { "title": "2. Theme: Sports", "page": 10, "readUntil": 12 },
+    { "title": "Food So Precious! — Prayag Shukla", "page": 17, "readUntil": 17 },
+    { "title": "3. Theme: My Country", "page": 19, "readUntil": 20 },
+    { "title": "4. Theme: Childhood", "page": 25, "readUntil": 25 },
+    { "title": "Summer Time Rock", "page": 30, "readUntil": 30 },
+    { "title": "5. Theme: Nature", "page": 32, "readUntil": 32 },
+    { "title": "6. Theme: People We Admire", "page": 37, "readUntil": 39 },
+    { "title": "Art Corner", "page": 43 },
+    { "title": "SDG Project", "page": 44 }
   ],
   "mediaToc": [],
   "interactiveToc": []

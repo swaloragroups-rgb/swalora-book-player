@@ -221,7 +221,7 @@ export default function DrawingToolbar() {
           className={`fixed z-55 ${
             isMobile
               ? "bottom-14 left-2 right-2 w-auto"
-              : "top-[70px] left-4 w-[260px]"
+              : "top-[80px] left-4 w-[260px]"
           }`}
           style={{ fontFamily: "'Inter', system-ui, sans-serif" }}
         >
