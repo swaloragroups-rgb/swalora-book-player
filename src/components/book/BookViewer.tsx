@@ -8,6 +8,7 @@ import React, {
 import { ChevronLeft, ChevronRight, RefreshCw } from "lucide-react";
 import { useBookStore } from "@/store/useBookStore";
 import { useResponsive } from "@/hooks/useResponsive";
+import { useScanAhead } from "@/hooks/usePageReader";
 import { getPageImagePath, getSpreadStart } from "@/utils/pageCalculations";
 import { PAGE_ASPECT_RATIO } from "@/utils/constants";
 import type { InteractiveItem } from "@/types/book.types";
@@ -57,6 +58,7 @@ export default function BookViewer() {
   } = useBookStore();
 
   const { isMobile } = useResponsive();
+  useScanAhead(currentPage, totalPages);
   const containerRef = useRef<HTMLDivElement>(null);
   const [containerSize, setContainerSize] = useState({ w: 0, h: 0 });
 

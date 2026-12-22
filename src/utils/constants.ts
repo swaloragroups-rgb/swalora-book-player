@@ -23,7 +23,7 @@ export const ZOOM_STEP = 0.25;
 export const PAGE_FLIP_DURATION = 600;
 
 /** Preloader minimum display time (ms) */
-export const PRELOADER_MIN_TIME = 2000;
+export const PRELOADER_MIN_TIME = 800;
 
 /** Number of pages to prefetch ahead */
 export const PREFETCH_PAGES = 2;

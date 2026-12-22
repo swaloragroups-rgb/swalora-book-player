@@ -2,9 +2,10 @@
 // usePageReader — Read a book page aloud with word highlighting
 // ============================================
 // Nothing is pre-generated: replacing the book in public/ is enough. The page
-// image is scanned with OCR in the browser (tesseract.js, in a web worker so the UI stays smooth) and
-// the text is spoken with window.speechSynthesis. The OCR engine is loaded from
-// a CDN on first use only; scanned pages are remembered until reload.
+// image is scanned with OCR in the browser (tesseract.js, in a web worker so the
+// UI stays smooth) and the text is spoken with window.speechSynthesis. Pages near
+// the reader are scanned ahead, and results are saved in the browser. The OCR
+// engine comes from a CDN.
 // Only chapter text is read (see chapterRules); on other pages the button is hidden.
 // ============================================
 
@@ -53,20 +54,51 @@ function whitenHighlights(ctx: CanvasRenderingContext2D): void {
   ctx.putImageData(image, 0, 0);
 }
 
+/**
+ * Finished scans are kept in the browser, so a page is scanned once per device.
+ * The image size is part of the key: a replaced page image is scanned again.
+ * Raise the version when the text or exercise rules change.
+ */
+const SCAN_CACHE = "page-scans-v1";
+
+async function openScanCache(): Promise<Cache | null> {
+  try {
+    for (const name of await caches.keys()) {
+      if (name.startsWith("page-scans-") && name !== SCAN_CACHE) await caches.delete(name);
+    }
+    return await caches.open(SCAN_CACHE);
+  } catch {
+    return null; // private mode or plain http: just scan every time
+  }
+}
+
+let scanCachePromise: Promise<Cache | null> | null = null;
+
 async function scanPage(pageNum: number): Promise<PageScan> {
-  const img = new Image();
-  img.src = getPageImagePath(pageNum); // already in the browser cache
-  const [worker] = await Promise.all([getWorker(), img.decode()]);
-  const { language } = getBookConfig();
+  const { id, language } = getBookConfig();
+  const imagePath = getPageImagePath(pageNum);
+  const response = await fetch(imagePath); // already in the browser cache
+  if (!response.ok) throw new Error(`Page ${pageNum}: image ${response.status}`);
+  const blob = await response.blob();
+
+  const cache = await (scanCachePromise ??= openScanCache());
+  const key = `${imagePath}?scan=${encodeURIComponent(`${id}-${language}-${blob.size}`)}`;
+  const saved = await cache?.match(key).catch(() => undefined);
+  if (saved) return (await saved.json()) as PageScan;
+
+  const [worker, bitmap] = await Promise.all([getWorker(), createImageBitmap(blob)]);
   const canvas = document.createElement("canvas");
-  canvas.width = img.naturalWidth;
-  canvas.height = img.naturalHeight;
+  canvas.width = bitmap.width;
+  canvas.height = bitmap.height;
   const ctx = canvas.getContext("2d")!;
-  ctx.drawImage(img, 0, 0);
+  ctx.drawImage(bitmap, 0, 0);
+  bitmap.close();
   if (language !== "english") whitenHighlights(ctx);
   const { data } = await worker.recognize(canvas, {}, { blocks: true, text: false });
   const { paragraphs } = filterPageText(tesseractToLines(data), canvas.width, canvas.height);
-  return cutAtExercise(paragraphs);
+  const scan = cutAtExercise(paragraphs);
+  cache?.put(key, new Response(JSON.stringify(scan))).catch(() => {}); // storage full: fine
+  return scan;
 }
 
 const scans = new Map<number, Promise<PageScan>>();
@@ -79,6 +111,44 @@ function getPageScan(pageNum: number): Promise<PageScan> {
     scan.catch(() => scans.delete(pageNum)); // allow a retry
   }
   return scan;
+}
+
+// ---------- Scan ahead ----------
+
+const SCAN_AHEAD_DELAY = 1500; // let the page images load first
+const SCAN_AHEAD_PAGES = 3; // story pages to have ready
+const SCAN_AHEAD_LOOK = 10; // how far to look for them
+
+/**
+ * Scans the open page and the next story pages in the background, so Play
+ * starts right away. Skipped when the reader asked the browser to save data.
+ */
+export function useScanAhead(currentPage: number, totalPages: number) {
+  useEffect(() => {
+    const { connection } = navigator as Navigator & { connection?: { saveData?: boolean } };
+    if (!isSpeechSupported || connection?.saveData) return;
+    let cancelled = false;
+    const timer = setTimeout(async () => {
+      try {
+        const { toc } = await loadTocData();
+        const last = Math.min(totalPages, currentPage + SCAN_AHEAD_LOOK);
+        let ready = 0;
+        for (let page = currentPage; page <= last && ready < SCAN_AHEAD_PAGES; page++) {
+          if (cancelled) return;
+          if (!(await isReadablePage(page, toc, getPageScan, () => cancelled))) continue;
+          if (cancelled) return;
+          await getPageScan(page);
+          ready++;
+        }
+      } catch {
+        // Offline or a missing image: Play will try again and show the error.
+      }
+    }, SCAN_AHEAD_DELAY);
+    return () => {
+      cancelled = true;
+      clearTimeout(timer);
+    };
+  }, [currentPage, totalPages]);
 }
 
 // ---------- Sentences ----------
