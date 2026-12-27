@@ -1,45 +1,24 @@
-// ============================================
-// Bookmark Store — Toggle, list, persist
-// ============================================
-
 import { create } from "zustand";
 import { getStorageItem, setStorageItem } from "@/utils/storage";
 
 interface BookmarkState {
   bookmarks: number[];
-
-  // Actions
-  toggleBookmark: (page: number) => void;
-  isBookmarked: (page: number) => boolean;
-  totalCount: () => number;
-  /** Re-read bookmarks from localStorage (call after STORAGE_PREFIX is set) */
+  /** Pages that lie open together count as one. Returns whether they are bookmarked now. */
+  toggleBookmark: (pages: number[]) => boolean;
+  /** Load the bookmarks of the open book. */
   rehydrate: () => void;
 }
 
-function persistBookmarks(bookmarks: number[]): void {
-  setStorageItem("bookmarks", bookmarks);
-}
-
 export const useBookmarkStore = create<BookmarkState>((set, get) => ({
-  bookmarks: getStorageItem<number[]>("bookmarks", []),
-
-  toggleBookmark: (page) => {
-    set((s) => {
-      const exists = s.bookmarks.includes(page);
-      const updated = exists
-        ? s.bookmarks.filter((p) => p !== page)
-        : [...s.bookmarks, page].sort((a, b) => a - b);
-      persistBookmarks(updated);
-      return { bookmarks: updated };
-    });
+  bookmarks: [],
+  toggleBookmark: (pages) => {
+    const { bookmarks } = get();
+    const others = bookmarks.filter((p) => !pages.includes(p));
+    const isAdded = others.length === bookmarks.length;
+    const updated = isAdded ? [...bookmarks, pages[0]!].sort((a, b) => a - b) : others;
+    setStorageItem("bookmarks", updated);
+    set({ bookmarks: updated });
+    return isAdded;
   },
-
-  isBookmarked: (page) => get().bookmarks.includes(page),
-
-  totalCount: () => get().bookmarks.length,
-
-  rehydrate: () => {
-    const fresh = getStorageItem<number[]>("bookmarks", []);
-    set({ bookmarks: fresh });
-  },
+  rehydrate: () => set({ bookmarks: getStorageItem<number[]>("bookmarks", []) }),
 }));

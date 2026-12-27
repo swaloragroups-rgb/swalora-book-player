@@ -1,377 +1,381 @@
 {
-  "1": [
-    {
-      "x": "0",
-      "y": "10",
-      "title": "Interactivity",
-      "icon": "img/icons/interactivities.svg",
-      "link": "resources/Interactivities/Page_1/index.html",
-      "type": "iframe",
-      "size": "1024x720"
-    },
-    {
-      "x": "0",
-      "y": "22",
-      "title": "Interactivity",
-      "icon": "img/icons/interactivities.svg",
-      "link": "resources/Interactivities/Page_1_1/index.html",
-      "type": "iframe",
-      "size": "1024x720"
-    },
-    {
-      "x": "60",
-      "y": "8",
-      "title": "Animation",
-      "icon": "img/icons/video.svg",
-      "link": "resources/Animations/ch1.mp4",
-      "type": "video",
-      "size": "1024x720"
-    },
-    {
-      "x": "45",
-      "y": "12",
-      "title": "ReadAlong",
-      "icon": "img/icons/audio.svg",
-      "link": "resources/audio/ch1.mp3",
-      "type": "audio",
-      "size": "1024x720"
-    }
-  ],
-  "2": [
-    {
-      "x": "0",
-      "y": "10",
-      "title": "Interactivity",
-      "icon": "img/icons/interactivities.svg",
-      "link": "resources/Interactivities/Page_2/index.html",
-      "type": "iframe",
-      "size": "1024x720"
-    },
-    {
-      "x": "0",
-      "y": "22",
-      "title": "Interactivity",
-      "icon": "img/icons/interactivities.svg",
-      "link": "resources/Interactivities/Page_2_1/index.html",
-      "type": "iframe",
-      "size": "1024x720"
-    },
-    {
-      "x": "0",
-      "y": "34",
-      "title": "Interactivity",
-      "icon": "img/icons/interactivities.svg",
-      "link": "resources/Interactivities/Page_2_2/index.html",
-      "type": "iframe",
-      "size": "1024x720"
-    },
-    {
-      "x": "0",
-      "y": "46",
-      "title": "Interactivity",
-      "icon": "img/icons/interactivities.svg",
-      "link": "resources/Interactivities/Page_2_3/index.html",
-      "type": "iframe",
-      "size": "1024x720"
-    },
-    {
-      "x": "0",
-      "y": "58",
-      "title": "Interactivity",
-      "icon": "img/icons/interactivities.svg",
-      "link": "resources/Interactivities/Page_2_4/index.html",
-      "type": "iframe",
-      "size": "1024x720"
-    },
-    {
-      "x": "0",
-      "y": "70",
-      "title": "Interactivity",
-      "icon": "img/icons/interactivities.svg",
-      "link": "resources/Interactivities/Page_2_5/index.html",
-      "type": "iframe",
-      "size": "1024x720"
-    }
-  ],
-  "3": [
-    {
-      "x": "0",
-      "y": "10",
-      "title": "Interactivity",
-      "icon": "img/icons/interactivities.svg",
-      "link": "resources/Interactivities/Page_3/index.html",
-      "type": "iframe",
-      "size": "1024x720"
-    },
-    {
-      "x": "0",
-      "y": "22",
-      "title": "Interactivity",
-      "icon": "img/icons/interactivities.svg",
-      "link": "resources/Interactivities/Page_3_1/index.html",
-      "type": "iframe",
-      "size": "1024x720"
-    },
-    {
-      "x": "0",
-      "y": "34",
-      "title": "Interactivity",
-      "icon": "img/icons/interactivities.svg",
-      "link": "resources/Interactivities/Page_3_2/index.html",
-      "type": "iframe",
-      "size": "1024x720"
-    },
-    {
-      "x": "0",
-      "y": "46",
-      "title": "Speaking",
-      "icon": "img/icons/microphone.svg",
-      "link": "resources/Interactivities/speaking_Page_3/index.html",
-      "type": "iframe",
-      "size": "1024x720"
-    },
-    {
-      "x": "45",
-      "y": "12",
-      "title": "ReadAlong",
-      "icon": "img/icons/audio.svg",
-      "link": "resources/audio/ch2.mp3",
-      "type": "audio",
-      "size": "1024x720"
-    }
-  ],
-  "5": [
-    {
-      "x": "0",
-      "y": "10",
-      "title": "Flashcard",
-      "icon": "img/icons/flashCard.svg",
-      "link": "resources/Interactivities/flashcard_Page_5/index.html",
-      "type": "iframe",
-      "size": "1024x720"
-    },
-    {
-      "x": "0",
-      "y": "22",
-      "title": "Hotspot",
-      "icon": "img/icons/hotspot.svg",
-      "link": "resources/Interactivities/hotspot_Page_5/index.html",
-      "type": "iframe",
-      "size": "1024x720"
-    },
-    {
-      "x": "0",
-      "y": "34",
-      "title": "Hotspot",
-      "icon": "img/icons/hotspot.svg",
-      "link": "resources/Interactivities/hotspot_Page_5_1/index.html",
-      "type": "iframe",
-      "size": "1024x720"
-    },
-    {
-      "x": "0",
-      "y": "46",
-      "title": "Link / Popup",
-      "icon": "img/icons/personalhotspot.svg",
-      "link": "resources/Interactivities/link-popup_Page_5/index.html",
-      "type": "iframe",
-      "size": "1024x720"
-    },
-    {
-      "x": "0",
-      "y": "58",
-      "title": "Speaking",
-      "icon": "img/icons/microphone.svg",
-      "link": "resources/Interactivities/speaking_Page_5/index.html",
-      "type": "iframe",
-      "size": "1024x720"
-    },
-    {
-      "x": "60",
-      "y": "8",
-      "title": "Animation",
-      "icon": "img/icons/video.svg",
-      "link": "resources/Animations/ch3.mp4",
-      "type": "video",
-      "size": "1024x720"
-    },
-    {
-      "x": "45",
-      "y": "12",
-      "title": "ReadAlong",
-      "icon": "img/icons/audio.svg",
-      "link": "resources/audio/ch3.mp3",
-      "type": "audio",
-      "size": "1024x720"
-    }
-  ],
-  "6": [
-    {
-      "x": "0",
-      "y": "10",
-      "title": "Flashcard",
-      "icon": "img/icons/flashCard.svg",
-      "link": "resources/Interactivities/flashcard_Page_6/index.html",
-      "type": "iframe",
-      "size": "1024x720"
-    },
-    {
-      "x": "0",
-      "y": "22",
-      "title": "Speaking",
-      "icon": "img/icons/microphone.svg",
-      "link": "resources/Interactivities/speaking_Page_6/index.html",
-      "type": "iframe",
-      "size": "1024x720"
-    }
-  ],
-  "7": [
-    {
-      "x": "0",
-      "y": "10",
-      "title": "Interactivity",
-      "icon": "img/icons/interactivities.svg",
-      "link": "resources/Interactivities/Page_18/index.html",
-      "type": "iframe",
-      "size": "1024x720"
-    },
-    {
-      "x": "60",
-      "y": "8",
-      "title": "Animation",
-      "icon": "img/icons/video.svg",
-      "link": "resources/Animations/ch4.mp4",
-      "type": "video",
-      "size": "1024x720"
-    },
-    {
-      "x": "45",
-      "y": "12",
-      "title": "ReadAlong",
-      "icon": "img/icons/audio.svg",
-      "link": "resources/audio/ch4.mp3",
-      "type": "audio",
-      "size": "1024x720"
-    }
-  ],
-  "9": [
-    {
-      "x": "60",
-      "y": "8",
-      "title": "Animation",
-      "icon": "img/icons/video.svg",
-      "link": "resources/Animations/ch5.mp4",
-      "type": "video",
-      "size": "1024x720"
-    },
-    {
-      "x": "45",
-      "y": "12",
-      "title": "ReadAlong",
-      "icon": "img/icons/audio.svg",
-      "link": "resources/audio/ch5.mp3",
-      "type": "audio",
-      "size": "1024x720"
-    }
-  ],
-  "11": [
-    {
-      "x": "60",
-      "y": "8",
-      "title": "Animation",
-      "icon": "img/icons/video.svg",
-      "link": "resources/Animations/ch6.mp4",
-      "type": "video",
-      "size": "1024x720"
-    },
-    {
-      "x": "45",
-      "y": "12",
-      "title": "ReadAlong",
-      "icon": "img/icons/audio.svg",
-      "link": "resources/audio/ch6.mp3",
-      "type": "audio",
-      "size": "1024x720"
-    }
-  ],
-  "13": [
-    {
-      "x": "60",
-      "y": "8",
-      "title": "Animation",
-      "icon": "img/icons/video.svg",
-      "link": "resources/Animations/ch7.mp4",
-      "type": "video",
-      "size": "1024x720"
-    },
-    {
-      "x": "45",
-      "y": "12",
-      "title": "ReadAlong",
-      "icon": "img/icons/audio.svg",
-      "link": "resources/audio/ch7.mp3",
-      "type": "audio",
-      "size": "1024x720"
-    }
-  ],
-  "15": [
-    {
-      "x": "60",
-      "y": "8",
-      "title": "Animation",
-      "icon": "img/icons/video.svg",
-      "link": "resources/Animations/ch8.mp4",
-      "type": "video",
-      "size": "1024x720"
-    },
-    {
-      "x": "45",
-      "y": "12",
-      "title": "ReadAlong",
-      "icon": "img/icons/audio.svg",
-      "link": "resources/audio/ch8.mp3",
-      "type": "audio",
-      "size": "1024x720"
-    }
-  ],
-  "17": [
-    {
-      "x": "60",
-      "y": "8",
-      "title": "Animation",
-      "icon": "img/icons/video.svg",
-      "link": "resources/Animations/ch9.mp4",
-      "type": "video",
-      "size": "1024x720"
-    },
-    {
-      "x": "45",
-      "y": "12",
-      "title": "ReadAlong",
-      "icon": "img/icons/audio.svg",
-      "link": "resources/audio/ch9.mp3",
-      "type": "audio",
-      "size": "1024x720"
-    }
-  ],
-  "19": [
-    {
-      "x": "60",
-      "y": "8",
-      "title": "Animation",
-      "icon": "img/icons/video.svg",
-      "link": "resources/Animations/ch10.mp4",
-      "type": "video",
-      "size": "1024x720"
-    },
-    {
-      "x": "45",
-      "y": "12",
-      "title": "ReadAlong",
-      "icon": "img/icons/audio.svg",
-      "link": "resources/audio/ch10.mp3",
-      "type": "audio",
-      "size": "1024x720"
-    }
-  ]
+  "1": {
+    "items": [
+      {
+        "id": "quiz-1",
+        "x": "0",
+        "y": "10",
+        "title": "Select and tick",
+        "icon": "img/icons/interactivities.svg",
+        "link": "resources/Interactivities/Page_1/index.html",
+        "type": "iframe",
+        "size": "1024x720"
+      },
+      {
+        "id": "quiz-2",
+        "x": "0",
+        "y": "22",
+        "title": "Choose the right word",
+        "icon": "img/icons/interactivities.svg",
+        "link": "resources/Interactivities/Page_1_1/index.html",
+        "type": "iframe",
+        "size": "1024x720"
+      },
+      {
+        "id": "video-1",
+        "x": "60",
+        "y": "8",
+        "title": "Animation",
+        "icon": "img/icons/video.svg",
+        "link": "resources/Animations/ch1.mp4",
+        "type": "video",
+        "size": "1024x720"
+      },
+      {
+        "id": "audio-1",
+        "x": "45",
+        "y": "12",
+        "title": "Listen",
+        "icon": "img/icons/audio.svg",
+        "link": "resources/audio/ch1.mp3",
+        "type": "audio",
+        "size": "1024x720"
+      }
+    ]
+  },
+  "2": {
+    "items": [
+      {
+        "id": "quiz-1",
+        "x": "0",
+        "y": "10",
+        "title": "Multiple choice",
+        "icon": "img/icons/interactivities.svg",
+        "link": "resources/Interactivities/Page_2/index.html",
+        "type": "iframe",
+        "size": "1024x720"
+      },
+      {
+        "id": "quiz-2",
+        "x": "0",
+        "y": "22",
+        "title": "Choose the picture",
+        "icon": "img/icons/interactivities.svg",
+        "link": "resources/Interactivities/Page_2_1/index.html",
+        "type": "iframe",
+        "size": "1024x720"
+      },
+      {
+        "id": "quiz-3",
+        "x": "0",
+        "y": "34",
+        "title": "Form words",
+        "icon": "img/icons/interactivities.svg",
+        "link": "resources/Interactivities/Page_2_2/index.html",
+        "type": "iframe",
+        "size": "1024x720"
+      },
+      {
+        "id": "quiz-4",
+        "x": "0",
+        "y": "46",
+        "title": "Right or wrong word",
+        "icon": "img/icons/interactivities.svg",
+        "link": "resources/Interactivities/Page_2_3/index.html",
+        "type": "iframe",
+        "size": "1024x720"
+      },
+      {
+        "id": "quiz-5",
+        "x": "0",
+        "y": "58",
+        "title": "Put in order",
+        "icon": "img/icons/interactivities.svg",
+        "link": "resources/Interactivities/Page_2_4/index.html",
+        "type": "iframe",
+        "size": "1024x720"
+      },
+      {
+        "id": "quiz-6",
+        "x": "0",
+        "y": "70",
+        "title": "Choose the picture",
+        "icon": "img/icons/interactivities.svg",
+        "link": "resources/Interactivities/Page_2_5/index.html",
+        "type": "iframe",
+        "size": "1024x720"
+      }
+    ]
+  },
+  "3": {
+    "items": [
+      {
+        "id": "quiz-1",
+        "x": "0",
+        "y": "10",
+        "title": "Fill in the blanks",
+        "icon": "img/icons/interactivities.svg",
+        "link": "resources/Interactivities/Page_3/index.html",
+        "type": "iframe",
+        "size": "1024x720"
+      },
+      {
+        "id": "quiz-2",
+        "x": "0",
+        "y": "22",
+        "title": "Choose the answer",
+        "icon": "img/icons/interactivities.svg",
+        "link": "resources/Interactivities/Page_3_1/index.html",
+        "type": "iframe",
+        "size": "1024x720"
+      },
+      {
+        "id": "quiz-3",
+        "x": "0",
+        "y": "34",
+        "title": "Choose the answer",
+        "icon": "img/icons/interactivities.svg",
+        "link": "resources/Interactivities/Page_3_2/index.html",
+        "type": "iframe",
+        "size": "1024x720"
+      },
+      {
+        "id": "speaking-1",
+        "x": "0",
+        "y": "46",
+        "title": "Speaking",
+        "icon": "img/icons/microphone.svg",
+        "link": "resources/Interactivities/speaking_Page_3/index.html",
+        "type": "iframe",
+        "size": "1024x720"
+      },
+      {
+        "id": "audio-1",
+        "x": "45",
+        "y": "12",
+        "title": "Listen",
+        "icon": "img/icons/audio.svg",
+        "link": "resources/audio/ch2.mp3",
+        "type": "audio",
+        "size": "1024x720"
+      }
+    ]
+  },
+  "5": {
+    "items": [
+      {
+        "id": "flashcard-1",
+        "x": "0",
+        "y": "10",
+        "title": "Flashcard",
+        "icon": "img/icons/flashCard.svg",
+        "link": "resources/Interactivities/flashcard_Page_5/index.html",
+        "type": "iframe",
+        "size": "1024x720"
+      },
+      {
+        "id": "hotspot-1",
+        "x": "0",
+        "y": "22",
+        "title": "Hotspot",
+        "icon": "img/icons/hotspot.svg",
+        "link": "resources/Interactivities/hotspot_Page_5/index.html",
+        "type": "iframe",
+        "size": "1024x720"
+      },
+      {
+        "id": "hotspot-2",
+        "x": "0",
+        "y": "34",
+        "title": "Hotspot",
+        "icon": "img/icons/hotspot.svg",
+        "link": "resources/Interactivities/hotspot_Page_5_1/index.html",
+        "type": "iframe",
+        "size": "1024x720"
+      },
+      {
+        "id": "popup-1",
+        "x": "0",
+        "y": "46",
+        "title": "Popup",
+        "icon": "img/icons/personalhotspot.svg",
+        "link": "resources/Interactivities/link-popup_Page_5/index.html",
+        "type": "iframe",
+        "size": "1024x720"
+      },
+      {
+        "id": "speaking-1",
+        "x": "0",
+        "y": "58",
+        "title": "Speaking",
+        "icon": "img/icons/microphone.svg",
+        "link": "resources/Interactivities/speaking_Page_5/index.html",
+        "type": "iframe",
+        "size": "1024x720"
+      },
+      {
+        "id": "video-1",
+        "x": "60",
+        "y": "8",
+        "title": "Animation",
+        "icon": "img/icons/video.svg",
+        "link": "resources/Animations/ch3.mp4",
+        "type": "video",
+        "size": "1024x720"
+      },
+      {
+        "id": "audio-1",
+        "x": "45",
+        "y": "12",
+        "title": "Listen",
+        "icon": "img/icons/audio.svg",
+        "link": "resources/audio/ch3.mp3",
+        "type": "audio",
+        "size": "1024x720"
+      }
+    ]
+  },
+  "6": {
+    "items": [
+      {
+        "id": "flashcard-1",
+        "x": "0",
+        "y": "10",
+        "title": "Flashcard",
+        "icon": "img/icons/flashCard.svg",
+        "link": "resources/Interactivities/flashcard_Page_6/index.html",
+        "type": "iframe",
+        "size": "1024x720"
+      },
+      {
+        "id": "speaking-1",
+        "x": "0",
+        "y": "22",
+        "title": "Speaking",
+        "icon": "img/icons/microphone.svg",
+        "link": "resources/Interactivities/speaking_Page_6/index.html",
+        "type": "iframe",
+        "size": "1024x720"
+      }
+    ]
+  },
+  "7": {
+    "items": [
+      {
+        "id": "quiz-1",
+        "x": "0",
+        "y": "10",
+        "title": "Group activity",
+        "icon": "img/icons/interactivities.svg",
+        "link": "resources/Interactivities/Page_18/index.html",
+        "type": "iframe",
+        "size": "1024x720",
+        "standalone": true
+      },
+      {
+        "id": "video-1",
+        "x": "60",
+        "y": "8",
+        "title": "Animation",
+        "icon": "img/icons/video.svg",
+        "link": "resources/Animations/ch4.mp4",
+        "type": "video",
+        "size": "1024x720"
+      },
+      {
+        "id": "audio-1",
+        "x": "45",
+        "y": "12",
+        "title": "Listen",
+        "icon": "img/icons/audio.svg",
+        "link": "resources/audio/ch4.mp3",
+        "type": "audio",
+        "size": "1024x720"
+      }
+    ]
+  },
+  "9": {
+    "items": [
+      {
+        "id": "audio-1",
+        "x": "45",
+        "y": "12",
+        "title": "Listen",
+        "icon": "img/icons/audio.svg",
+        "link": "resources/audio/ch5.mp3",
+        "type": "audio",
+        "size": "1024x720"
+      }
+    ]
+  },
+  "11": {
+    "items": [
+      {
+        "id": "audio-1",
+        "x": "45",
+        "y": "12",
+        "title": "Listen",
+        "icon": "img/icons/audio.svg",
+        "link": "resources/audio/ch6.mp3",
+        "type": "audio",
+        "size": "1024x720"
+      }
+    ]
+  },
+  "13": {
+    "items": [
+      {
+        "id": "audio-1",
+        "x": "45",
+        "y": "12",
+        "title": "Listen",
+        "icon": "img/icons/audio.svg",
+        "link": "resources/audio/ch7.mp3",
+        "type": "audio",
+        "size": "1024x720"
+      }
+    ]
+  },
+  "15": {
+    "items": [
+      {
+        "id": "audio-1",
+        "x": "45",
+        "y": "12",
+        "title": "Listen",
+        "icon": "img/icons/audio.svg",
+        "link": "resources/audio/ch8.mp3",
+        "type": "audio",
+        "size": "1024x720"
+      }
+    ]
+  },
+  "17": {
+    "items": [
+      {
+        "id": "audio-1",
+        "x": "45",
+        "y": "12",
+        "title": "Listen",
+        "icon": "img/icons/audio.svg",
+        "link": "resources/audio/ch9.mp3",
+        "type": "audio",
+        "size": "1024x720"
+      }
+    ]
+  },
+  "19": {
+    "items": [
+      {
+        "id": "audio-1",
+        "x": "45",
+        "y": "12",
+        "title": "Listen",
+        "icon": "img/icons/audio.svg",
+        "link": "resources/audio/ch10.mp3",
+        "type": "audio",
+        "size": "1024x720"
+      }
+    ]
+  }
 }

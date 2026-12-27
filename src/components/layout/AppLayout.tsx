@@ -1,67 +1,80 @@
-// ============================================
-// AppLayout — Main layout wrapper
-// ============================================
-// Composes: TopBar + Sidebar + BookViewer + Toolbar
-// Handles book-only mode, keyboard shortcuts
-// ============================================
-
-import { motion } from "framer-motion";
-import TopBar, { TOPBAR_HEIGHT } from "./TopBar";
+// AppLayout — top bar, book, bottom bar and everything that opens over them
+import { useEffect, useState } from "react";
+import type { ComponentType, CSSProperties } from "react";
+import { toast } from "sonner";
+import TopBar from "./TopBar";
 import Sidebar from "./Sidebar";
+import PhoneBar from "./PhoneBar";
 import Toolbar from "./Toolbar";
 import BookViewer from "@/components/book/BookViewer";
+import DrawingBar from "@/components/annotations/DrawingBar";
+import TeachBar from "@/components/teach/TeachBar";
+import TeachingOverlay from "@/components/teach/TeachingOverlay";
+import ClassTools from "@/components/teach/ClassTools";
 import { useKeyboardShortcuts } from "@/hooks/useKeyboardShortcuts";
 import { useResponsive } from "@/hooks/useResponsive";
-import SlideBoardModal from "@/components/slides/SlideBoardModal";
+import { useNotesStore } from "@/store/useNotesStore";
 import { useUIStore } from "@/store/useUIStore";
 
-export default function AppLayout() {
-  const { isMobile } = useResponsive();
-  const isSlideBoardOpen = useUIStore((s) => s.isSlideBoardOpen);
-  const setSlideBoardOpen = useUIStore((s) => s.setSlideBoardOpen);
+type Board = ComponentType<{ isOpen: boolean; onClose: () => void }>;
 
-  // Register keyboard shortcuts
+export default function AppLayout() {
+  const { isSlideBoardOpen, isTeaching, openItem, set: setUI } = useUIStore();
+  const { isMobile, isLandscape } = useResponsive();
+  const isPlacing = useNotesStore((s) => s.isPlacing);
+  const isSideways = isMobile && isLandscape;
+  // The slide board brings a large drawing library; load it when it is opened.
+  const [Board, setBoard] = useState<Board | null>(null);
+  useEffect(() => {
+    if (!isSlideBoardOpen || Board) return;
+    const loading = toast.loading("Opening the board…");
+    import("@/components/slides/SlideBoardModal").then(
+      (module) => setBoard(() => module.default),
+      () => {
+        setUI({ isSlideBoardOpen: false });
+        toast.error("The board did not load. Check the internet.", {
+          action: { label: "Retry", onClick: () => setUI({ isSlideBoardOpen: true }) },
+        });
+      },
+    ).finally(() => toast.dismiss(loading));
+  }, [isSlideBoardOpen, Board, setUI]);
   useKeyboardShortcuts();
 
   return (
     <div
       id="wrapper"
-      className="relative flex h-screen w-screen flex-col overflow-hidden bg-surface-dim"
+      className={`relative flex h-dvh w-screen flex-col overflow-hidden ${isSideways ? "sideways" : ""}`}
+      // The dock (index.css) is made of these: whatever floats above the bottom bar stands on it.
+      style={{
+        ...(isTeaching && !isSideways && { "--bar-h": "calc(var(--teach-h) - var(--safe-b))" }),
+        "--audio-h": isMobile && openItem?.item.type === "audio" ? "58px" : "0px",
+      } as CSSProperties}
     >
-      <motion.div
-            initial={{ y: -TOPBAR_HEIGHT.desktop }}
-            animate={{ y: 0 }}
-            exit={{ y: -TOPBAR_HEIGHT.desktop }}
-            transition={{ type: "spring", damping: 25, stiffness: 300 }}
-          >
-            <TopBar />
-      </motion.div>
-
-      {/* Sidebar */}
+      {!isSideways && <TopBar />}
       <Sidebar />
-
-      {/* Main Content Area */}
       <main
         id="page-wrapper"
-        className="flex flex-1 overflow-hidden transition-all duration-300 pt-[60px] sm:pt-[68px]"
-        style={{
-          backgroundColor: "var(--theme-surface-bg)",
-          paddingBottom: isMobile ? 48 : 56,
-        }}
+        className="flex min-h-0 flex-1 overflow-hidden pl-[max(var(--side-w),var(--safe-l))] pr-[var(--safe-r)] pt-[calc(var(--top-h)+var(--safe-t))]"
+        style={{ backgroundColor: "var(--theme-surface-bg)", paddingBottom: isTeaching || isMobile ? "var(--dock)" : "calc(var(--dock) + 10px)" }}
       >
         <BookViewer />
       </main>
-
-      <motion.div
-            initial={{ y: 48 }}
-            animate={{ y: 0 }}
-            exit={{ y: 48 }}
-            transition={{ type: "spring", damping: 25, stiffness: 300 }}
-          >
-            <Toolbar />
-      </motion.div>
-
-      <SlideBoardModal isOpen={isSlideBoardOpen} onClose={() => setSlideBoardOpen(false)} />
+      {isTeaching ? (
+        <>
+          <TeachingOverlay />
+          <ClassTools />
+          <TeachBar />
+        </>
+      ) : (
+        isMobile ? <PhoneBar /> : <Toolbar />
+      )}
+      {isPlacing && (
+        <p role="status" className="fixed inset-x-0 bottom-[calc(var(--dock)+16px)] z-50 mx-auto w-fit rounded-full bg-slate-900 px-4 py-2 text-sm font-medium text-white">
+          Tap the page where the note should go
+        </p>
+      )}
+      <DrawingBar />
+      {Board && <Board isOpen={isSlideBoardOpen} onClose={() => setUI({ isSlideBoardOpen: false })} />}
     </div>
   );
 }

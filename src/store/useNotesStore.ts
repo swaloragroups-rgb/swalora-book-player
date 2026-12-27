@@ -1,90 +1,61 @@
-// // ============================================
-// // Notes Store — CRUD with localStorage persistence
-// // ============================================
-// // Bug fix: getNotes() always requires pageNum parameter
-// // (original code called it without args in updateNote())
-// // ============================================
-
-
+// ============================================
+// Notes Store — sticky notes on pages, saved in IndexedDB
+// ============================================
 import { create } from "zustand";
 import type { Note } from "@/types/notes.types";
-import { getStorageItem, setStorageItem } from "@/utils/storage";
+import { getDbItem, setDbItem } from "@/utils/storage";
 
 interface NotesState {
   notes: Note[];
+  /** The note that is open for writing. */
   activeNoteId: string | null;
-
-  addNote: (note: Omit<Note, "id" | "createdAt" | "updatedAt">) => void;
-  updateNote: (id: string, updates: Partial<Omit<Note, "id">>) => void;
+  /** On: the next tap on a page puts a note there. */
+  isPlacing: boolean;
+  addNote: (note: Pick<Note, "pageNum" | "posX" | "posY">) => void;
+  updateNote: (id: string, text: string) => void;
   deleteNote: (id: string) => void;
-  getNotesForPage: (pageNum: number) => Note[];
-  totalCount: () => number;
+  /** Close the open note; a note left empty is removed. */
+  closeNote: () => void;
   setActiveNoteId: (id: string | null) => void;
-  /** Re-read notes from localStorage (call after STORAGE_PREFIX is set) */
-  rehydrate: () => void;
+  setPlacing: (on: boolean) => void;
+  rehydrate: () => Promise<void>;
 }
 
-const STORAGE_KEY = "notes";
-
-function generateId(): string {
-  return `note_${Date.now()}_${Math.random().toString(36).slice(2, 9)}`;
-}
-
-function persistNotes(notes: Note[]): void {
-  setStorageItem(STORAGE_KEY, notes);
-}
-
-export const useNotesStore = create<NotesState>((set, get) => ({
-  // Load notes from localStorage
-  notes: getStorageItem<Note[]>(STORAGE_KEY, []),
-  activeNoteId: null,
-  setActiveNoteId: (id) => set({ activeNoteId: id }),
-  addNote: (noteData) => {
-    const now = Date.now();
-
-    const newNote: Note = {
-      ...noteData,
-      id: generateId(),
-      createdAt: now,
-      updatedAt: now,
-    };
-
-    set((state) => {
-      const updated = [...state.notes, newNote];
-      persistNotes(updated);
-      return { notes: updated };
-    });
-  },
-
-  updateNote: (id, updates) => {
-    set((state) => {
-      const updated = state.notes.map((note) =>
-        note.id === id
-          ? { ...note, ...updates, updatedAt: Date.now() }
-          : note
-      );
-
-      persistNotes(updated);
-      return { notes: updated };
-    });
-  },
-
-  deleteNote: (id) => {
-    set((state) => {
-      const updated = state.notes.filter((note) => note.id !== id);
-      persistNotes(updated);
-      return { notes: updated };
-    });
-  },
-
-  getNotesForPage: (pageNum) => {
-    return get().notes.filter((note) => note.pageNum === pageNum);
-  },
-
-  totalCount: () => get().notes.length,
-
-  rehydrate: () => {
-    const fresh = getStorageItem<Note[]>(STORAGE_KEY, []);
-    set({ notes: fresh });
-  },
-}));
+export const useNotesStore = create<NotesState>((set, get) => {
+  const save = (notes: Note[]) => {
+    set({ notes });
+    void setDbItem("notes", notes);
+  };
+  return {
+    notes: [],
+    activeNoteId: null,
+    isPlacing: false,
+    addNote: (place) => {
+      const now = Date.now();
+      const id = `note_${now}_${Math.random().toString(36).slice(2, 9)}`;
+      save([...get().notes, { ...place, id, text: "", createdAt: now, updatedAt: now }]);
+      set({ activeNoteId: id, isPlacing: false });
+    },
+    updateNote: (id, text) =>
+      save(get().notes.map((n) => (n.id === id ? { ...n, text, updatedAt: Date.now() } : n))),
+    deleteNote: (id) => {
+      save(get().notes.filter((n) => n.id !== id));
+      if (get().activeNoteId === id) set({ activeNoteId: null });
+    },
+    closeNote: () => {
+      const { notes, activeNoteId } = get();
+      set({ activeNoteId: null });
+      const open = notes.find((n) => n.id === activeNoteId);
+      if (open && !open.text.trim()) save(notes.filter((n) => n !== open));
+    },
+    setActiveNoteId: (id) => {
+      if (id !== get().activeNoteId) get().closeNote();
+      set({ activeNoteId: id });
+    },
+    setPlacing: (on) => set({ isPlacing: on }),
+    rehydrate: async () => {
+      set({ notes: [], activeNoteId: null, isPlacing: false });
+      set({ notes: await getDbItem<Note[]>("notes", []) });
+    },
+  };
+});

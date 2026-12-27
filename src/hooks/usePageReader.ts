@@ -10,6 +10,7 @@
 // ============================================
 
 import { useCallback, useEffect, useRef, useState } from "react";
+import { isPhone } from "@/hooks/useResponsive";
 import type { Worker } from "tesseract.js";
 import { filterPageText, tesseractToLines, type ReadWord } from "@/utils/pageTextFilter";
 import { cutAtExercise, isReadablePage, type PageScan } from "@/utils/chapterRules";
@@ -59,7 +60,7 @@ function whitenHighlights(ctx: CanvasRenderingContext2D): void {
  * The image size is part of the key: a replaced page image is scanned again.
  * Raise the version when the text or exercise rules change.
  */
-const SCAN_CACHE = "page-scans-v1";
+const SCAN_CACHE = "page-scans-v2";
 
 async function openScanCache(): Promise<Cache | null> {
   try {
@@ -121,12 +122,14 @@ const SCAN_AHEAD_LOOK = 10; // how far to look for them
 
 /**
  * Scans the open page and the next story pages in the background, so Play
- * starts right away. Skipped when the reader asked the browser to save data.
+ * starts right away. Not on phones and slow connections: the scanner is large,
+ * and is then loaded when a page is opened.
  */
 export function useScanAhead(currentPage: number, totalPages: number) {
   useEffect(() => {
-    const { connection } = navigator as Navigator & { connection?: { saveData?: boolean } };
-    if (!isSpeechSupported || connection?.saveData) return;
+    const { connection } = navigator as Navigator & { connection?: { saveData?: boolean; effectiveType?: string } };
+    const isSlow = connection?.effectiveType && connection.effectiveType !== "4g";
+    if (!isSpeechSupported || connection?.saveData || isSlow || isPhone()) return;
     let cancelled = false;
     const timer = setTimeout(async () => {
       try {

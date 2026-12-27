@@ -142,6 +142,9 @@ function findExerciseStart(paragraphs: ReadWord[][]): { para: number; word: numb
       // "A. Read the statements…", "B. Choose…", "1. Match…"
       if (/^([A-H]|\d{1,2})\.?$/.test(w0) && INSTRUCTION_VERBS.test(w1)) return { para: p, word: i };
 
+      // "New Words": a word list with Hindi meanings, not story text
+      if (/^new$/i.test(w0) && /^words?$/i.test(w1) && /^[A-Z]/.test(w1)) return { para: p, word: i };
+
       // "Vocabulary  A. Complete…" — a section heading followed by a capital / marker
       if (SECTION_HEADINGS.test(w0) && (/^[A-Z]/.test(w1) || /^([A-H]|\d)\.?$/.test(w1) || !w1)) {
         return { para: p, word: i };

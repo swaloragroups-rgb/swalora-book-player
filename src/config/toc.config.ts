@@ -1,49 +1,20 @@
 import type { TOCEntry } from "@/types/book.types";
-import {
-  fetchBookDataJson,
-} from "@/utils/runtimeData";
+import { fetchBookDataJson } from "@/utils/runtimeData";
+import { bookUrl } from "./paths";
 
 export interface FullTOCData {
   toc: TOCEntry[];
-  mediaToc?: any[];
-  interactiveToc?: any[];
 }
 
 let _tocData: FullTOCData | null = null;
 
-function normalizeTocData(data: FullTOCData | null | undefined): FullTOCData {
-  return {
-    toc: data?.toc ?? [],
-    mediaToc: data?.mediaToc ?? [],
-    interactiveToc: data?.interactiveToc ?? [],
-  };
-}
-
 export async function loadTocData(): Promise<FullTOCData> {
   if (_tocData) return _tocData;
-
-  _tocData = normalizeTocData(
-    await fetchBookDataJson<FullTOCData>("./data/toc.json", "toc.json"),
-  );
-
+  const data = await fetchBookDataJson<Partial<FullTOCData>>(bookUrl("data/toc.json"), "toc.json", {});
+  _tocData = { toc: data?.toc ?? [] };
   return _tocData;
 }
 
 export function getTocData(): FullTOCData {
-  if (!_tocData) {
-    throw new Error("TOC data not loaded yet. Call loadTocData() first.");
-  }
-  return normalizeTocData(_tocData);
-}
-
-export function setTocData(data: FullTOCData): FullTOCData {
-  _tocData = normalizeTocData(data);
-  if (typeof window !== "undefined") {
-    window.dispatchEvent(new CustomEvent("book-toc-updated", { detail: _tocData }));
-  }
-  return _tocData;
-}
-
-export function invalidateTocData(): void {
-  _tocData = null;
+  return _tocData ?? { toc: [] };
 }

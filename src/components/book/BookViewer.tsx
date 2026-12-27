@@ -1,486 +1,219 @@
-import React, {
-  useCallback,
-  useRef,
-  useEffect,
-  useState,
-  useMemo,
-} from "react";
-import { ChevronLeft, ChevronRight, RefreshCw } from "lucide-react";
+// ============================================
+// BookViewer — the open book, at the size that fits
+// ============================================
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { ChevronLeft, ChevronRight } from "lucide-react";
+import { AnimatePresence, motion } from "framer-motion";
 import { useBookStore } from "@/store/useBookStore";
-import { useResponsive } from "@/hooks/useResponsive";
-import { useScanAhead } from "@/hooks/usePageReader";
-import { getPageImagePath, getSpreadStart } from "@/utils/pageCalculations";
-import { PAGE_ASPECT_RATIO } from "@/utils/constants";
-import type { InteractiveItem } from "@/types/book.types";
-import PageOverlay from "@/components/interactive/PageOverlay";
-import ActivityModal from "@/components/interactive/ActivityModal";
-import VideoModal from "@/components/interactive/VideoModal";
-import AudioPlayer from "@/components/interactive/AudioPlayer";
-import PagePreviewModal from "@/components/reader/PagePreviewModal";
-import DrawingCanvas from "@/components/annotations/DrawingCanvas";
-import DrawingToolbar from "@/components/annotations/DrawingToolbar";
 import { useDrawingStore } from "@/store/useDrawingStore";
-import { motion, AnimatePresence } from "framer-motion";
-import TurnBook from "./TurnBook";
+import { useNotesStore } from "@/store/useNotesStore";
+import { useUIStore } from "@/store/useUIStore";
+import { useScanAhead } from "@/hooks/usePageReader";
+import { useResponsive } from "@/hooks/useResponsive";
+import { getPageImagePath, getVisiblePages } from "@/utils/pageCalculations";
+import { PAGE_ASPECT_RATIO } from "@/utils/constants";
+import { loadFlipSound, playFlipSound } from "@/utils/flipSound";
+import PageView from "@/components/page/PageView";
+import ActivityModal from "@/components/interactive/ActivityModal";
+import AudioPlayer from "@/components/interactive/AudioPlayer";
+import PagePreviewModal from "@/components/interactive/PagePreviewModal";
+import VideoModal from "@/components/interactive/VideoModal";
+import FlipBook from "./FlipBook";
+import ZoomArea from "./ZoomArea";
 
-/**
- * Determine if the current page is shown alone in double mode.
- * turn.js renders:
- * - Page 1 (cover): single page on the RIGHT half of the spread area
- * - Last page (if even count): single page on the LEFT half
- * - All other pages: full two-page spread
- */
-function isCoverOrBack(
-  page: number,
-  totalPages: number,
-): "cover" | "back" | false {
-  if (page <= 1) return "cover";
-  if (page >= totalPages && totalPages % 2 === 0) return "back";
-  return false;
-}
-
-// ── Modal state type ─────────────────────────────────────────────────
-interface ModalState {
-  type: "activity" | "video" | "audio" | null;
-  item: InteractiveItem | null;
-  rect?: DOMRect;
-}
+// A single page turns around its left edge. Forward: the old page swings away
+// over the new one. Back: the page swings in over the old one.
+const TURN = {
+  enter: (direction: number) => (direction > 0 ? { rotateY: 0, zIndex: 0 } : { rotateY: -90, zIndex: 2 }),
+  center: { rotateY: 0, opacity: 1, zIndex: 1 },
+  exit: (direction: number) => (direction > 0 ? { rotateY: -90, zIndex: 3 } : { opacity: 0.98, zIndex: 0 }),
+};
 
 export default function BookViewer() {
-  const {
-    currentPage,
-    totalPages,
-    viewMode,
-    setPage,
-    nextPage,
-    prevPage,
-    setViewMode,
-  } = useBookStore();
-
-  const { isMobile } = useResponsive();
+  const { currentPage, totalPages, viewMode, setPage, nextPage, prevPage, setViewMode } = useBookStore();
+  const { isMobile, isLandscape } = useResponsive();
   useScanAhead(currentPage, totalPages);
+  const isDrawing = useDrawingStore((s) => s.activeTool !== "none");
+  const isPlacing = useNotesStore((s) => s.isPlacing);
+  const isTeaching = useUIStore((s) => s.isTeaching);
+  const { openItem, previewPage, isPageReady, set: setUI } = useUIStore();
+  const isBusy = isDrawing || isPlacing || isTeaching;
+
+  // ── Space for the book ─────────────────────────────────────────────
   const containerRef = useRef<HTMLDivElement>(null);
-  const [containerSize, setContainerSize] = useState({ w: 0, h: 0 });
-
-  // Direction tracking for single-mode animations
-  const prevPageRef = useRef(currentPage);
-  const [slideDirection, setSlideDirection] = useState(1);
-
+  const [space, setSpace] = useState({ w: 0, h: 0 });
   useEffect(() => {
-    if (currentPage > prevPageRef.current) {
-      setSlideDirection(1);
-    } else if (currentPage < prevPageRef.current) {
-      setSlideDirection(-1);
-    }
-    prevPageRef.current = currentPage;
-  }, [currentPage]);
+    const observer = new ResizeObserver(([entry]) => {
+      const { width, height } = entry!.contentRect;
+      setSpace({ w: width, h: height });
+    });
+    observer.observe(containerRef.current!);
+    return () => observer.disconnect();
+  }, []);
 
-  // ── Auto switch to single page on mobile ───────────────────────────
+  const { pageWidth, pageHeight } = useMemo(() => {
+    // Phones use the full width; larger screens keep room for the arrows.
+    const width = Math.max(0, isMobile ? space.w : space.w - 160) / (viewMode === "double" ? 2 : 1);
+    const fitted = Math.floor(Math.min(width, space.h * PAGE_ASPECT_RATIO));
+    return { pageWidth: fitted, pageHeight: Math.floor(fitted / PAGE_ASPECT_RATIO) };
+  }, [space, viewMode, isMobile]);
+
+  // A single page: get its neighbours ready. (FlipBook does so itself.)
   useEffect(() => {
-    if (isMobile && viewMode === "double") {
-      setViewMode("single");
-    }
-  }, [isMobile, viewMode, setViewMode]);
-
-  // ── Interactive modal state ────────────────────────────────────────
-  const [modal, setModal] = useState<ModalState>({ type: null, item: null });
-
-  // ── Page preview modal state ──────────────────────────────────────
-  const [previewPage, setPreviewPage] = useState<number | null>(null);
-
-  const handleItemClick = useCallback(
-    (item: InteractiveItem, rect?: DOMRect) => {
-      const opensHtmlTemplate = /\.html(?:$|[?#])/i.test(item.link || "");
-      if (opensHtmlTemplate) {
-        setModal({ type: "activity", item, rect });
-      } else if (item.type === "video") {
-        setModal({ type: "video", item, rect });
-      } else if (item.type === "audio") {
-        setModal({ type: "audio", item, rect });
-      } else {
-        // iframe activities
-        setModal({ type: "activity", item, rect });
+    if (viewMode === "double" || !isPageReady) return;
+    const timer = window.setTimeout(() => {
+      for (const page of [currentPage + 1, currentPage - 1]) {
+        if (page >= 1 && page <= totalPages) new Image().src = getPageImagePath(page);
       }
+    }, 400);
+    return () => clearTimeout(timer);
+  }, [currentPage, totalPages, viewMode, isPageReady]);
+
+  // One page on an upright screen, two on a wide one; again whenever it is turned.
+  useEffect(() => setViewMode(isLandscape ? "double" : "single"), [isLandscape, setViewMode]);
+
+  const lastPage = useRef(currentPage);
+  const direction = useRef(1);
+  if (currentPage !== lastPage.current) {
+    direction.current = currentPage > lastPage.current ? 1 : -1;
+    lastPage.current = currentPage;
+  }
+
+  // FlipBook plays the sound of its own turns.
+  const soundPage = useRef(currentPage);
+  useEffect(() => {
+    if (soundPage.current === currentPage) return;
+    soundPage.current = currentPage;
+    if (viewMode === "single") playFlipSound(80);
+  }, [currentPage, viewMode]);
+  useEffect(() => {
+    if (isPageReady) loadFlipSound();
+  }, [isPageReady]);
+
+  // Leaving a page closes its windows; sound goes on.
+  useEffect(() => {
+    if (useUIStore.getState().openItem?.item.type !== "audio") setUI({ openItem: null });
+    useNotesStore.getState().closeNote();
+  }, [currentPage, setUI]);
+
+  const onPageClick = useCallback(
+    (page: number) => {
+      const ui = useUIStore.getState();
+      if (useNotesStore.getState().activeNoteId) return useNotesStore.getState().closeNote();
+      ui.set({ previewPage: page });
     },
     [],
   );
 
-  const closeModal = useCallback(() => {
-    setModal({ type: null, item: null });
-  }, []);
+  // On touch screens two quick taps zoom, so wait a moment before one tap opens the page.
+  const tapTimer = useRef(0);
+  const onPageTap = (page: number, scale: number) => {
+    window.clearTimeout(tapTimer.current);
+    const isSecond = tapTimer.current !== 0;
+    tapTimer.current = 0;
+    if (isSecond || scale > 1) return;
+    tapTimer.current = window.setTimeout(() => {
+      tapTimer.current = 0;
+      onPageClick(page);
+    }, 330);
+  };
 
-  const drawingTool = useDrawingStore((s) => s.activeTool);
-
-  const handlePageClick = useCallback(
-    (pageNum: number) => {
-      if (drawingTool !== "none") return;
-      setPreviewPage(pageNum);
-    },
-    [drawingTool],
-  );
-
-  // In double mode the store always holds the first page of the spread, which
-  // is what the drawing canvas and prev/next steps rely on.
-  useEffect(() => {
-    const spreadStart = getSpreadStart(currentPage);
-    if (viewMode === "double" && currentPage !== spreadStart) {
-      setPage(spreadStart);
-    }
-  }, [currentPage, viewMode, setPage]);
-
-  // ── Measure container ──────────────────────────────────────────────
-  useEffect(() => {
-    const el = containerRef.current;
-    if (!el) return;
-
-    const observer = new ResizeObserver((entries) => {
-      for (const entry of entries) {
-        setContainerSize({
-          w: entry.contentRect.width,
-          h: entry.contentRect.height,
-        });
-      }
-    });
-
-    observer.observe(el);
-    return () => observer.disconnect();
-  }, []);
-
-  // ── Calculate page dimensions ──────────────────────────────────────
-  const pageDimensions = useMemo(() => {
-    const { w, h } = containerSize;
-    if (w === 0 || h === 0) return { pageWidth: 0, pageHeight: 0 };
-
-    const isDouble = viewMode === "double";
-    // Space reserved for nav buttons + gap between buttons and pages
-    // Also account for the px-8/px-14 padding on the viewport container
-    const navButtonSpace = isMobile ? 100 : 200;
-    const availableWidth = w - navButtonSpace;
-    const availableHeight = h;
-
-    const pageAspect = PAGE_ASPECT_RATIO;
-    const numPages = isDouble ? 2 : 1;
-
-    // Max width per page based on available width
-    const maxPageWidth = availableWidth / numPages;
-
-    let pageWidth = maxPageWidth;
-    let pageHeight = pageWidth / pageAspect;
-
-    if (pageHeight > availableHeight) {
-      pageHeight = availableHeight;
-      pageWidth = pageHeight * pageAspect;
-      // IMPORTANT: clamp width so pages don't overflow into nav button space
-      pageWidth = Math.min(pageWidth, maxPageWidth);
-      pageHeight = pageWidth / pageAspect;
-    }
-
-    return {
-      pageWidth: Math.floor(pageWidth),
-      pageHeight: Math.floor(pageHeight),
-    };
-  }, [containerSize, viewMode, isMobile]);
-
-  const handlePrev = useCallback(() => {
-    prevPage();
-  }, [prevPage]);
-
-  const handleNext = useCallback(() => {
-    nextPage();
-  }, [nextPage]);
-
-  // ── Keyboard navigation ────────────────────────────────────────────
-  useEffect(() => {
-    const handler = (e: KeyboardEvent) => {
-      if (e.key === "ArrowLeft") handlePrev();
-      if (e.key === "ArrowRight") handleNext();
-    };
-    window.addEventListener("keydown", handler);
-    return () => window.removeEventListener("keydown", handler);
-  }, [handlePrev, handleNext]);
-
-  // ── Touch swipe gestures (mobile) ─────────────────────────────────
-  useEffect(() => {
-    if (!isMobile) return;
-    const el = containerRef.current;
-    if (!el) return;
-
-    let touchStartX = 0;
-    let touchStartY = 0;
-
-    const onTouchStart = (e: TouchEvent) => {
-      if (!e.touches[0]) return;
-      touchStartX = e.touches[0].clientX;
-      touchStartY = e.touches[0].clientY;
-    };
-
-    const onTouchEnd = (e: TouchEvent) => {
-      if (!e.changedTouches[0]) return;
-      const dx = e.changedTouches[0].clientX - touchStartX;
-      const dy = e.changedTouches[0].clientY - touchStartY;
-      // Only trigger if horizontal swipe dominates and exceeds threshold
-      if (Math.abs(dx) > 50 && Math.abs(dx) > Math.abs(dy) * 1.5) {
-        if (dx < 0) {
-          handleNext(); // swipe left → next page
-        } else {
-          handlePrev(); // swipe right → prev page
-        }
-      }
-    };
-
-    el.addEventListener("touchstart", onTouchStart, { passive: true });
-    el.addEventListener("touchend", onTouchEnd, { passive: true });
-    return () => {
-      el.removeEventListener("touchstart", onTouchStart);
-      el.removeEventListener("touchend", onTouchEnd);
-    };
-  }, [isMobile, handlePrev, handleNext]);
-
-  // ── Determine translateX offset for centering cover/back ───────────
-  const translateOffset = useMemo(() => {
-    if (viewMode !== "double") return "0%";
-    const singleStatus = isCoverOrBack(currentPage, totalPages);
-    if (singleStatus === "cover") return "-25%";
-    if (singleStatus === "back") return "25%";
-    return "0%";
-  }, [viewMode, currentPage, totalPages]);
+  const visible = getVisiblePages(currentPage, viewMode, totalPages);
+  // A page that lies alone is centred.
+  const offset = viewMode === "double" && visible.length === 1 ? (currentPage === 1 ? "-25%" : "25%") : "0%";
+  // On a phone they would be in the way of the pen.
+  const showArrows = !isMobile || !isBusy;
+  /** Width beside the book, on each side. */
+  const gap = (space.w - pageWidth * (viewMode === "double" ? 2 : 1)) / 2;
+  const closeItem = () => setUI({ openItem: null });
 
   return (
-    <div
-      ref={containerRef}
-      id="book-viewport"
-      className="relative flex flex-1 items-center justify-center overflow-hidden select-none px-8 sm:px-14"
-    >
-      {/* Previous Button */}
-      <NavButton
-        direction="prev"
-        onClick={handlePrev}
-        disabled={currentPage <= 1}
-        isMobile={isMobile}
-      />
+    <div id="book-viewport" className="relative flex flex-1 select-none items-center justify-center overflow-hidden">
+      <div ref={containerRef} className="absolute inset-x-0 inset-y-1 md:inset-y-3" />
 
-      {/* Book Container */}
-      <div
-        id="book-container"
-        className="relative flex items-center justify-center drop-shadow-2xl"
-        style={{
-          transform: `translateX(${translateOffset})`,
-          transformOrigin: "center center",
-          transition: "transform 0.4s ease-out",
-          width:
-            viewMode === "double"
-              ? pageDimensions.pageWidth * 2
-              : pageDimensions.pageWidth,
-          height: pageDimensions.pageHeight,
-        }}
-      >
-        {/* Render Full Flipbook for Double Mode */}
-        {viewMode === "double" &&
-          pageDimensions.pageWidth > 0 &&
-          pageDimensions.pageHeight > 0 && (
-            <TurnBook
-              key={totalPages}
+      {showArrows && <NavButton direction="prev" gap={gap} onClick={prevPage} disabled={currentPage <= 1} />}
+      {pageWidth > 0 && (
+        <div
+          id="book-container"
+          className="relative shrink-0 drop-shadow-xl"
+          style={{
+            transform: `translateX(${offset})`,
+            transition: "transform 0.8s cubic-bezier(.65,0,.35,1)",
+            width: pageWidth * (viewMode === "double" ? 2 : 1),
+            height: pageHeight,
+          }}
+        >
+          {viewMode === "double" ? (
+            <FlipBook
               page={currentPage}
               totalPages={totalPages}
-              pageWidth={pageDimensions.pageWidth}
-              pageHeight={pageDimensions.pageHeight}
-              disabled={drawingTool !== "none"}
+              pageWidth={pageWidth}
+              pageHeight={pageHeight}
+              disabled={isBusy}
               onPageChange={setPage}
-              renderPage={(pageNum) => (
-                <PageImage
-                  pageNum={pageNum}
-                  onItemClick={handleItemClick}
-                  onPageClick={handlePageClick}
-                />
+              renderPage={(page) => (
+                <PageView pageNum={page} width={pageWidth} onClick={isBusy ? undefined : () => onPageClick(page)} />
               )}
             />
+          ) : (
+            <ZoomArea pageKey={currentPage} gestures={!isBusy} onNext={nextPage} onPrev={prevPage}>
+              {(scale) => (
+                <AnimatePresence initial={false} custom={direction.current} mode="popLayout">
+                  <motion.div
+                    key={currentPage}
+                    custom={direction.current}
+                    variants={TURN}
+                    initial="enter"
+                    animate="center"
+                    exit="exit"
+                    transition={{ duration: 0.8, ease: [0.45, 0.05, 0.55, 0.95], zIndex: { duration: 0 } }}
+                    style={{ transformOrigin: "0 50%", transformPerspective: pageWidth * 4, boxShadow: "0 0 18px rgba(15,23,42,.35)" }}
+                    className="absolute inset-0"
+                  >
+                    <PageView
+                      pageNum={currentPage}
+                      width={pageWidth * scale}
+                      onClick={isBusy ? undefined : () => (matchMedia("(pointer: coarse)").matches ? onPageTap(currentPage, scale) : onPageClick(currentPage))}
+                    />
+                  </motion.div>
+                </AnimatePresence>
+              )}
+            </ZoomArea>
           )}
+        </div>
+      )}
+      {showArrows && <NavButton direction="next" gap={gap} onClick={nextPage} disabled={visible[visible.length - 1]! >= totalPages} />}
 
-
-        {/* Render Smooth Framer Motion Slider for Single Mode */}
-        {viewMode === "single" &&
-          pageDimensions.pageWidth > 0 &&
-          pageDimensions.pageHeight > 0 && (
-            <div className="relative w-full h-full overflow-hidden bg-white/50 shadow-inner rounded-sm">
-              <AnimatePresence
-                initial={false}
-                custom={slideDirection}
-                mode="wait"
-              >
-                <motion.div
-                  key={currentPage}
-                  custom={slideDirection}
-                  variants={{
-                    enter: (dir) => ({ x: dir > 0 ? 50 : -50, opacity: 0 }),
-                    center: { x: 0, opacity: 1 },
-                    exit: (dir) => ({ x: dir < 0 ? 50 : -50, opacity: 0 }),
-                  }}
-                  initial="enter"
-                  animate="center"
-                  exit="exit"
-                  transition={{ duration: 0.3, ease: "easeOut" }}
-                  className="absolute inset-0"
-                >
-                  <PageImage
-                    pageNum={currentPage}
-                    onItemClick={handleItemClick}
-                    onPageClick={handlePageClick}
-                  />
-                </motion.div>
-              </AnimatePresence>
-            </div>
-          )}
-
-        {/* Drawing canvas overlay */}
-        <DrawingCanvas />
-      </div>
-
-      {/* Next Button */}
-      <NavButton
-        direction="next"
-        onClick={handleNext}
-        disabled={currentPage >= totalPages}
-        isMobile={isMobile}
-      />
-
-
-      {/* ── Thumbnail Strip ────────────────────────────────────────── */}
-
-      {/* ── Drawing Toolbar Panel ──────────────────────────────────── */}
-      <DrawingToolbar />
-
-      {/* ── Interactive Modals ──────────────────────────────────────── */}
-      <ActivityModal
-        isOpen={modal.type === "activity" && !!modal.item}
-        onClose={closeModal}
-        link={modal.item?.link ?? ""}
-        title={modal.item?.title ?? "Activity"}
-        size={modal.item?.size ?? "1024x720"}
-      />
-
-      <VideoModal
-        isOpen={modal.type === "video" && !!modal.item}
-        onClose={closeModal}
-        link={modal.item?.link ?? ""}
-        title={modal.item?.title ?? "Video"}
-        size={modal.item?.size ?? "1024x720"}
-      />
-
-      <AudioPlayer
-        isOpen={modal.type === "audio" && !!modal.item}
-        onClose={closeModal}
-        link={modal.item?.link ?? ""}
-        title={modal.item?.title ?? "Audio"}
-        rect={modal.rect}
-      />
-
-      <PagePreviewModal
-        isOpen={previewPage !== null}
-        onClose={() => setPreviewPage(null)}
-        pageNum={previewPage ?? 1}
-      />
-
-      {/* ── Page Preview Modal ─────────────────────────────────────── */}
+      {openItem?.item.type === "video" && <VideoModal item={openItem.item} onClose={closeItem} />}
+      {openItem?.item.type === "iframe" && <ActivityModal key={openItem.item.link} item={openItem.item} onClose={closeItem} />}
+      {previewPage !== null && <PagePreviewModal pageNum={previewPage} onClose={() => setUI({ previewPage: null })} />}
+      {openItem?.item.type === "audio" && (
+        <AudioPlayer key={openItem.item.link} link={openItem.item.link} title={openItem.item.title} rect={openItem.rect} onClose={closeItem} />
+      )}
     </div>
   );
 }
 
-// ── Page Image ───────────────────────────────────────────────────────
-
-interface PageImageProps {
-  pageNum: number;
-  onItemClick: (item: InteractiveItem) => void;
-  onPageClick?: (pageNum: number) => void;
-}
-
-const PageImage = React.forwardRef<HTMLDivElement, PageImageProps>(
-  ({ pageNum, onItemClick, onPageClick }, ref) => {
-    const [loaded, setLoaded] = useState(false);
-    const [error, setError] = useState(false);
-    const src = getPageImagePath(pageNum);
-
-    return (
-      <div
-        ref={ref}
-        className="page h-full w-full bg-white relative overflow-hidden flex items-center justify-center border-x border-gray-100 cursor-pointer"
-        onClick={() => onPageClick?.(pageNum)}
-      >
-        {/* Loading skeleton with shimmer */}
-        {!loaded && !error && <div className="absolute inset-0 skeleton" />}
-
-        {/* Error state with retry */}
-        {error && (
-          <div className="absolute inset-0 flex flex-col items-center justify-center bg-gray-50 text-gray-400 gap-2">
-            <div className="text-3xl mb-1">📄</div>
-            <span className="text-sm font-medium">Page {pageNum}</span>
-            <button
-              onClick={(e) => {
-                e.stopPropagation();
-                setError(false);
-                setLoaded(false);
-              }}
-              className="flex items-center gap-1.5 mt-1 text-xs text-brand-500 hover:text-brand-700 transition-colors"
-            >
-              <RefreshCw size={12} />
-              Retry
-            </button>
-          </div>
-        )}
-
-        <img
-          src={src}
-          alt={`Page ${pageNum}`}
-          className={`h-full w-full object-contain pointer-events-none transition-opacity duration-500 ${
-            loaded ? "opacity-100" : "opacity-0"
-          }`}
-          onLoad={() => setLoaded(true)}
-          onError={() => setError(true)}
-          draggable={false}
-        />
-
-        {/* Interactive overlay with activity/video icons */}
-        <PageOverlay pageNum={pageNum} onItemClick={onItemClick} />
-
-        {/* Page number overlay */}
-        <div className="absolute bottom-1.5 sm:bottom-2 left-1/2 -translate-x-1/2 rounded-full bg-black/40 px-2.5 sm:px-3 py-0.5 text-[10px] sm:text-xs text-white backdrop-blur-sm shadow-sm opacity-0 hover:opacity-100 transition-opacity duration-200 pointer-events-none">
-          {pageNum}
-        </div>
-      </div>
-    );
-  },
-);
-PageImage.displayName = "PageImage";
-
-// ── Navigation Buttons ───────────────────────────────────────────────
-
-function NavButton({
-  direction,
-  onClick,
-  disabled,
-  isMobile,
-}: {
-  direction: "prev" | "next";
-  onClick: () => void;
-  disabled: boolean;
-  isMobile: boolean;
-}) {
+function NavButton({ direction, gap, onClick, disabled }: { direction: "prev" | "next"; gap: number; onClick: () => void; disabled: boolean }) {
   const Icon = direction === "prev" ? ChevronLeft : ChevronRight;
-  const id = direction === "prev" ? "ebook-prev" : "ebook-next";
-
+  const { isMobile } = useResponsive();
+  // Without room beside the book: in the bottom corners, clear of the icons on the page.
+  const place = !isMobile ? "top-1/2 h-14 w-14 -translate-y-1/2" : gap >= 50 ? "top-1/2 h-11 w-11 -translate-y-1/2" : "bottom-1.5 h-11 w-11";
+  // Close to the book, not at the edge of the screen.
+  const inset = gap >= 50 ? Math.max(4, gap - (isMobile ? 44 : 56) - 12) : 4;
+  const label = direction === "prev" ? "Previous page" : "Next page";
   return (
     <button
-      id={id}
+      id={`ebook-${direction}`}
+      type="button"
       onClick={onClick}
       disabled={disabled}
-      className={`group z-50 flex shrink-0 items-center justify-center rounded-full bg-white/80 text-gray-600 shadow-md backdrop-blur-md transition-all duration-200 hover:bg-white hover:text-brand-600 hover:shadow-lg active:scale-90 disabled:opacity-30 disabled:pointer-events-none focus-visible:ring-2 focus-visible:ring-brand-500 ${
-        isMobile
-          ? `h-8 w-8 ${direction === "prev" ? "ml-2 mr-3" : "ml-3 mr-2"}`
-          : `h-12 w-12 ${direction === "prev" ? "ml-4 mr-6" : "ml-6 mr-4"}`
-      }`}
-      title={direction === "prev" ? "Previous" : "Next"}
+      title={label}
+      aria-label={label}
+      className={`absolute z-40 flex ${place} items-center justify-center rounded-full bg-white text-slate-700 shadow-md hover:text-brand-600 active:scale-95 disabled:pointer-events-none disabled:opacity-35`}
+      style={direction === "prev" ? { left: inset } : { right: inset }}
     >
-      <Icon size={isMobile ? 18 : 26} strokeWidth={2.5} />
+      <Icon size={isMobile ? 24 : 28} strokeWidth={2.4} />
     </button>
   );
 }
-

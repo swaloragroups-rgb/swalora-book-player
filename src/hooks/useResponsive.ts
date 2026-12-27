@@ -1,55 +1,14 @@
-// ============================================
-// useResponsive Hook — Breakpoint detection
-// ============================================
+import { useSyncExternalStore } from "react";
 
-import { useState, useEffect } from "react";
-import {
-  MOBILE_BREAKPOINT,
-  TABLET_BREAKPOINT,
-  DESKTOP_BREAKPOINT,
-} from "@/utils/constants";
+/** A phone, upright or sideways (then it is wide, but very low). */
+export const isPhone = () => window.innerWidth < 768 || window.innerHeight < 480;
+const isWide = () => window.innerWidth > window.innerHeight;
 
-interface ResponsiveState {
-  isMobile: boolean;
-  isTablet: boolean;
-  isDesktop: boolean;
-  isLargeDesktop: boolean;
-  width: number;
-  height: number;
-}
+const onResize = (tell: () => void) => {
+  window.addEventListener("resize", tell);
+  return () => window.removeEventListener("resize", tell);
+};
 
-export function useResponsive(): ResponsiveState {
-  const [state, setState] = useState<ResponsiveState>(() => getState());
-
-  function getState(): ResponsiveState {
-    const w = window.innerWidth;
-    const h = window.innerHeight;
-    return {
-      isMobile: w < MOBILE_BREAKPOINT,
-      isTablet: w >= MOBILE_BREAKPOINT && w < TABLET_BREAKPOINT,
-      isDesktop: w >= TABLET_BREAKPOINT && w < DESKTOP_BREAKPOINT,
-      isLargeDesktop: w >= DESKTOP_BREAKPOINT,
-      width: w,
-      height: h,
-    };
-  }
-
-  useEffect(() => {
-    let rafId: number;
-
-    const handler = () => {
-      cancelAnimationFrame(rafId);
-      rafId = requestAnimationFrame(() => {
-        setState(getState());
-      });
-    };
-
-    window.addEventListener("resize", handler);
-    return () => {
-      window.removeEventListener("resize", handler);
-      cancelAnimationFrame(rafId);
-    };
-  }, []);
-
-  return state;
+export function useResponsive() {
+  return { isMobile: useSyncExternalStore(onResize, isPhone), isLandscape: useSyncExternalStore(onResize, isWide) };
 }

@@ -15,14 +15,13 @@
 .no-spinner::-webkit-inner-spin-button { appearance: none; }
 
 /* ============================================
-   E-Book Reader — Design System
-   ============================================ */
-
-/* --- CSS Custom Properties (Theme Tokens) --- */
+   Book player — design tokens
+   ============================================
+   Colours are set by utils/playerTheme.ts from public/data/config.json. */
 @theme {
-  --theme-bgcolor: #3ea3e0;
-  --theme-color: #3369a9;
-  --theme-color-active: #db6c11;
+  --theme-bgcolor: #64748b;
+  --theme-color: #1e4a8a;
+  --theme-color-active: #b45309;
   --theme-surface-bg: color-mix(in srgb, var(--theme-bgcolor) 12%, #f8fafc);
   --theme-bgcolor-strong: color-mix(in srgb, var(--theme-bgcolor) 78%, #0f172a);
   --theme-color-soft: color-mix(in srgb, var(--theme-color) 12%, #ffffff);
@@ -33,251 +32,98 @@
   --color-brand-50: #eef6ff;
   --color-brand-100: #d9eaff;
   --color-brand-200: #b3d4ff;
-  --color-brand-300: #80b8ff;
   --color-brand-400: #4d9cff;
   --color-brand-500: #3369a9;
   --color-brand-600: #2a5a96;
   --color-brand-700: #1e4a7d;
-  --color-brand-800: #153a64;
-  --color-brand-900: #0d2a4b;
-  --color-brand-950: #071a33;
-
-  --color-surface: #ffffff;
-  --color-surface-dim: #f8fafc;
-  --color-surface-bright: #f1f5f9;
-  --color-surface-overlay: rgba(255, 255, 255, 0.85);
-
-  --color-on-surface: #0f172a;
-  --color-on-surface-muted: #64748b;
-  --color-on-surface-subtle: #94a3b8;
-
-  --color-border: #e2e8f0;
   --color-border-focus: #3369a9;
 
-  --color-success: #22c55e;
-  --color-warning: #f59e0b;
-  --color-error: #ef4444;
-
-  /* Dark mode overrides are handled via Tailwind dark: variant */
-
-  --font-sans: "Inter", system-ui, -apple-system, sans-serif;
-
-  /* Animations */
-  --animate-slide-in-left: slideInLeft 0.3s ease-out;
-  --animate-slide-in-right: slideInRight 0.3s ease-out;
+  --font-sans: "Inter", "Mukta", system-ui, -apple-system, sans-serif;
   --animate-fade-in: fadeIn 0.2s ease-out;
-  --animate-bounce-in: bounceIn 0.4s ease-out;
-  --animate-pulse-glow: pulseGlow 2s ease-in-out infinite;
 }
 
-/* --- Keyframes --- */
-@keyframes slideInLeft {
-  from {
-    transform: translateX(-100%);
-    opacity: 0;
-  }
-  to {
-    transform: translateX(0);
-    opacity: 1;
-  }
+/* Sizes of the bars and buttons */
+:root {
+  /* Notch and gesture line of phones */
+  --safe-t: env(safe-area-inset-top, 0px);
+  --safe-r: env(safe-area-inset-right, 0px);
+  --safe-b: env(safe-area-inset-bottom, 0px);
+  --safe-l: env(safe-area-inset-left, 0px);
+  /* Everything below and all text is in rem: large screens (smartboards) scale it all at once. */
+  --btn: 2.75rem;
+  --top-h: 4.25rem;
+  --bar-h: 3.25rem;
+  --side-w: 0px; /* bar at the left of a phone held sideways, see AppLayout */
+  --teach-h: calc(5rem + var(--safe-b));
 }
+html { font-size: clamp(16px, min(1.04vw, 1.85vh), 32px); }
+@media (max-width: 767px) { :root { --top-h: 56px; --bar-h: 58px; --teach-h: calc(68px + var(--safe-b)); } }
+@media (max-width: 359px) { :root { --top-h: 50px; } }
+/* Fingers need a little more than a mouse */
+@media (min-width: 768px) and (min-height: 480px) and (pointer: coarse) { :root { --btn: 3rem; --bar-h: 3.5rem; } }
+#wrapper { --dock: calc(var(--bar-h) + var(--safe-b) + var(--audio-h)); }
+#wrapper.sideways {
+  --top-h: 0px;
+  --bar-h: 0px;
+  --teach-h: 0px;
+  --side-w: calc(72px + var(--safe-l));
+}
+/* Always visible, so one sees that there is more below */
+.side-scroll { scrollbar-gutter: stable; overscroll-behavior: contain; }
+.side-scroll::-webkit-scrollbar { width: 4px; }
+.side-scroll::-webkit-scrollbar-track { background: #e2e8f0; border-radius: 9px; }
+.side-scroll::-webkit-scrollbar-thumb { background: var(--theme-color); }
 
-@keyframes slideInRight {
-  from {
-    transform: translateX(100%);
-    opacity: 0;
-  }
-  to {
-    transform: translateX(0);
-    opacity: 1;
-  }
-}
+/* Icons with a fixed size */
+@media (min-width: 1700px) { :is(#topbar, [role="dialog"], [data-audio], #book-viewport > button) .lucide { scale: 1.2; } }
+@media (min-width: 2500px) { :is(#topbar, [role="dialog"], [data-audio], #book-viewport > button) .lucide { scale: 1.7; } }
 
 @keyframes fadeIn {
-  from {
-    opacity: 0;
-  }
-  to {
-    opacity: 1;
-  }
+  from { opacity: 0; }
 }
-
-@keyframes bounceIn {
-  0% {
-    transform: scale(0.3);
-    opacity: 0;
-  }
-  50% {
-    transform: scale(1.05);
-  }
-  70% {
-    transform: scale(0.9);
-  }
-  100% {
-    transform: scale(1);
-    opacity: 1;
-  }
-}
-
-@keyframes pulseGlow {
-  0%,
-  100% {
-    box-shadow: 0 0 0 0 rgba(51, 105, 169, 0.4);
-  }
-  50% {
-    box-shadow: 0 0 0 8px rgba(51, 105, 169, 0);
-  }
-}
-
 @keyframes shimmer {
-  0% {
-    background-position: -200% 0;
-  }
-  100% {
-    background-position: 200% 0;
-  }
+  0% { background-position: 200% 0; }
+  100% { background-position: -200% 0; }
 }
 
-/* --- Base Styles --- */
-*,
-*::before,
-*::after {
-  box-sizing: border-box;
-}
-
+/* --- Base --- */
 html {
   font-family: var(--font-sans);
   -webkit-font-smoothing: antialiased;
-  -moz-osx-font-smoothing: grayscale;
-  scroll-behavior: smooth;
 }
-
 body {
   background-color: var(--theme-surface-bg);
-  color: var(--color-on-surface);
-  min-height: 100vh;
+  color: #0f172a;
+  position: fixed; /* the address bar of a phone must not move the book */
+  inset: 0;
   overflow: hidden;
+  overscroll-behavior: none;
 }
-
-#root {
-  min-height: 100vh;
-  display: flex;
-  flex-direction: column;
-}
-
-/* --- Scrollbar Styling --- */
-::-webkit-scrollbar {
-  width: 6px;
-  height: 6px;
-}
-
-::-webkit-scrollbar-track {
-  background: transparent;
-}
-
-::-webkit-scrollbar-thumb {
-  background: var(--color-on-surface-subtle);
-  border-radius: 9999px;
-}
-
-::-webkit-scrollbar-thumb:hover {
-  background: var(--color-on-surface-muted);
-}
-
-/* --- Focus Visible Styles --- */
 :focus-visible {
-  outline: 2px solid var(--color-border-focus);
+  outline: 3px solid var(--color-border-focus);
   outline-offset: 2px;
-  border-radius: 4px;
 }
-
-/* --- Utility Classes --- */
-.glass {
-  background: rgba(255, 255, 255, 0.8);
-  backdrop-filter: blur(12px);
-  -webkit-backdrop-filter: blur(12px);
-  border: 1px solid rgba(255, 255, 255, 0.3);
+/* The note around it shows the focus */
+textarea:focus-visible {
+  outline: none;
 }
-
-.glass-dark {
-  background: rgba(15, 23, 42, 0.8);
-  backdrop-filter: blur(12px);
-  -webkit-backdrop-filter: blur(12px);
-  border: 1px solid rgba(255, 255, 255, 0.1);
-}
-
-.skeleton {
-  background: linear-gradient(
-    90deg,
-    var(--color-surface-bright) 25%,
-    var(--color-surface-dim) 50%,
-    var(--color-surface-bright) 75%
-  );
-  background-size: 200% 100%;
-  animation: shimmer 1.5s ease-in-out infinite;
-}
-
-/* --- Dark Mode Styles --- */
-.dark body {
-  background-color: #0f172a;
-  color: #e2e8f0;
-}
-
-.dark .glass {
-  background: rgba(15, 23, 42, 0.8);
-  border-color: rgba(255, 255, 255, 0.1);
-}
-
-/* --- Print Styles --- */
-@media print {
-  body {
-    overflow: visible;
-  }
-
-  .no-print {
-    display: none !important;
-  }
-}
-.high-contrast {
-  filter: contrast(140%) brightness(110%);
-}
-
-.large-text {
-  font-size: 1.25rem;
-}
-
-.text-spacing {
-  letter-spacing: 0.08em;
-  line-height: 1.8;
-}
-
-.reduce-motion * {
-  animation: none !important;
-  transition: none !important;
-}
-
-/* --- Responsive Utilities --- */
-
-/* Touch optimization for mobile */
-button,
-a,
-[role="button"] {
+button, a {
   -webkit-tap-highlight-color: transparent;
   touch-action: manipulation;
 }
+img { -webkit-user-drag: none; }
+::-webkit-scrollbar { width: 8px; height: 8px; }
+::-webkit-scrollbar-thumb { background: #94a3b8; border-radius: 9999px; }
 
-/* Overscroll containment */
-#root {
-  overscroll-behavior: contain;
+@media print {
+  .no-print { display: none !important; }
 }
-
-/* Safe area insets for notched devices */
-.fixed.bottom-3 {
-  padding-bottom: env(safe-area-inset-bottom, 0);
-}
-
-header.fixed {
-  padding-top: env(safe-area-inset-top, 0);
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+  }
 }
 
 /* Improved skeleton shimmer */
@@ -331,82 +177,3 @@ header.fixed {
   background: var(--color-brand-500);
   box-shadow: 0 1px 4px rgba(15, 23, 42, 0.24);
 }
-
-/* Smooth scrolling for all scroll containers */
-.overflow-y-auto,
-.overflow-x-auto {
-  -webkit-overflow-scrolling: touch;
-  scroll-behavior: smooth;
-}
-
-/* Responsive text selection */
-.select-none img {
-  user-select: none;
-  -webkit-user-drag: none;
-}
-
-/* Prefers reduced motion */
-@media (prefers-reduced-motion: reduce) {
-  *,
-  *::before,
-  *::after {
-    animation-duration: 0.01ms !important;
-    animation-iteration-count: 1 !important;
-    transition-duration: 0.01ms !important;
-    scroll-behavior: auto !important;
-  }
-}
-
-/* Small screen toolbar adjustments */
-@media (max-width: 640px) {
-  #toolBox {
-    bottom: 8px !important;
-  }
-}
-
-.p-20{
-  padding: 20px !important;
-}
-
-.p-15{
-  padding: 15px !important;
-}
-.p-10{
-  padding: 10px !important;
-}
-
-.pl-10{
-  padding-left: 10px !important;
-}
-
-.p-5{
-  padding: 5px !important;
-}
-
-
-.pl-5{
-  padding-left: 5px !important;
-}
-
-
-
-.mt-100{
-  margin-top: 100px !important;
-}
-
-
-.mt-45 {
-  margin-top: 45px !important;
-}
-
-/* --- Custom Annotation Cursors --- */
-
-.cursor-highlighter,
-.cursor-highlighter .upper-canvas,
-.cursor-highlighter canvas {
-  cursor: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='24' height='24' viewBox='0 0 24 24' fill='rgba(255, 255, 0, 0.5)' stroke='black' stroke-width='1' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m9 11-6 6v3h9l3-3'%3E%3C/path%3E%3Cpath d='m22 12-4.6 4.6a2 2 0 0 1-2.8 0l-5.2-5.2a2 2 0 0 1 0-2.8L14 4'%3E%3C/path%3E%3C/svg%3E")
-      0 24,
-    crosshair !important;
-}
-
-

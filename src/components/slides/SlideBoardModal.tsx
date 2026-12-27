@@ -2,17 +2,22 @@ import { useCallback, useEffect, useReducer, useRef, useState } from "react";
 import type { ChangeEvent, ReactNode, RefObject } from "react";
 import {
   ChevronDown,
+  ChevronLeft,
+  ChevronRight,
   Copy,
   Download,
   Eraser,
   ImagePlus,
+  Loader2,
   Maximize2,
   Minus,
+  MoreHorizontal,
   MousePointer2,
   Pencil,
   Plus,
   Presentation,
   Redo2,
+  Share2,
   Shapes,
   Trash2,
   Type,
@@ -43,6 +48,11 @@ import { DARK_INK, inkFor, LIGHT_INK } from "./boardColor";
 import BoardColorPicker from "./BoardColorPicker";
 import NumberField from "./NumberField";
 import { jpegsToPdf } from "./boardPdf";
+import { giveFile, notesName } from "./shareNotes";
+import { useBoardView } from "./useBoardView";
+import { useBackToClose } from "@/hooks/useBackToClose";
+import { useResponsive } from "@/hooks/useResponsive";
+import { getDbItem, setDbItem } from "@/utils/storage";
 import { initialFrame, useFloatingWindow, useKeepOnScreen } from "./useFloatingWindow";
 
 type Tool = "select" | "pen" | "eraser" | "text" | "shape";
@@ -56,10 +66,13 @@ interface Props {
   onClose: () => void;
 }
 
-const FIELD = "w-16 rounded-md border border-slate-300 px-1.5 py-1 text-slate-800";
+const FIELD = "h-10 w-16 rounded-md border border-slate-300 px-1.5 text-slate-800";
 const HISTORY_LIMIT = 40;
 const BOARD_COLORS = ["#ffffff", "#111111", "#14532d", "#1e3a5f", "#fef9c3", "#e2e8f0"];
 const COLORS = [DARK_INK, LIGHT_INK, "#ef4444", "#f59e0b", "#22c55e", "#2563eb", "#a855f7"];
+
+const PHONE_COLORS = [["Black", DARK_INK], ["Blue", "#2563eb"], ["Red", "#dc2626"], ["Green", "#15803d"], ["White", LIGHT_INK]] as const;
+const PHONE_NAV = "flex h-11 items-center gap-0.5 whitespace-nowrap rounded-lg px-1.5 text-sm font-semibold text-blue-700 disabled:text-slate-400";
 
 const TOOL_KEYS: Record<string, Tool> = { v: "select", p: "pen", e: "eraser", t: "text" };
 
@@ -72,12 +85,41 @@ const createSlide = (background: string): Slide => ({
   cursor: 0,
 });
 
+/** What is kept on this device: the current content of each slide, without the undo steps. */
+type SavedBoard = { active: number; slides: { thumb: string; content: Snapshot }[] };
+const SAVE_DELAY = 1000;
+
 export default function SlideBoardModal({ isOpen, onClose }: Props) {
-  // Lives here so slides survive closing and reopening the board (but not a page reload).
+  // Lives here so slides and undo steps survive closing and reopening the board.
   const [store] = useState<{ current: BoardStore }>(() => ({
     current: { slides: [createSlide("#ffffff")], active: 0 },
   }));
-  return isOpen ? <SlideBoard store={store} onClose={onClose} /> : null;
+  const [isLoaded, setIsLoaded] = useState(false);
+
+  useEffect(() => {
+    let alive = true;
+    void getDbItem<SavedBoard | null>("slide_board", null).then((saved) => {
+      if (!alive) return;
+      if (saved?.slides.length) {
+        store.current = {
+          active: Math.min(saved.active, saved.slides.length - 1),
+          slides: saved.slides.map(({ thumb, content }) => ({
+            ...createSlide(String(content.background ?? "#ffffff")),
+            thumb,
+            history: [content],
+          })),
+        };
+      }
+      setIsLoaded(true);
+    });
+    return () => {
+      alive = false;
+    };
+  }, [store]);
+
+  // Phones have another layout, with the canvas in another place.
+  const { isMobile } = useResponsive();
+  return isOpen && isLoaded ? <SlideBoard key={String(isMobile)} store={store} onClose={onClose} /> : null;
 }
 
 function SlideBoard({ store, onClose }: { store: RefObject<BoardStore>; onClose: () => void }) {
@@ -85,7 +127,34 @@ function SlideBoard({ store, onClose }: { store: RefObject<BoardStore>; onClose:
   const { slides, active } = store.current;
   const slide = slides[active]!;
 
-  const [tool, setTool] = useState<Tool>("select");
+  // ── Saving ─────────────────────────────────────────────────
+  // Every change ends in a re-render, so look for changes after each one.
+  const savedRef = useRef<unknown[]>([active, ...slides.map((s) => s.history[s.cursor])]);
+  const saveTimer = useRef<number | undefined>(undefined);
+  const save = useCallback(() => {
+    window.clearTimeout(saveTimer.current);
+    saveTimer.current = undefined;
+    const { slides: all, active: open } = store.current;
+    const now = [open, ...all.map((s) => s.history[s.cursor])];
+    if (now.length === savedRef.current.length && now.every((v, i) => v === savedRef.current[i])) return;
+    savedRef.current = now;
+    void setDbItem<SavedBoard>("slide_board", {
+      active: open,
+      slides: all.map((s) => ({ thumb: s.thumb, content: s.history[s.cursor]! })),
+    });
+  }, [store]);
+  useEffect(() => {
+    saveTimer.current ??= window.setTimeout(save, SAVE_DELAY);
+  });
+  useEffect(() => {
+    window.addEventListener("pagehide", save);
+    return () => {
+      window.removeEventListener("pagehide", save);
+      window.setTimeout(save); // after the canvas has recorded its last change
+    };
+  }, [save]);
+
+  const [tool, setTool] = useState<Tool>("pen");
   const [shapeDef, setShapeDef] = useState<ShapeDef>(RECTANGLE);
   const [shapesOpen, setShapesOpen] = useState(false);
   const [style, setStyle] = useState<BoardStyle>({
@@ -107,8 +176,14 @@ function SlideBoard({ store, onClose }: { store: RefObject<BoardStore>; onClose:
   const rootRef = useRef<HTMLDivElement>(null);
   const shapesMenuRef = useRef<HTMLDivElement>(null);
 
-  // Minimised, the board is a floating window and the player behind it stays usable.
-  const [minimized, setMinimized] = useState(false);
+  // The board is a floating window and the player behind it stays usable. It can fill the
+  // screen, and on phones it always does.
+  const { isMobile, isLandscape } = useResponsive();
+  const [isWindow, setMinimized] = useState(true);
+  const minimized = isWindow && !isMobile;
+  /** Phones: the list that is open above the tools. */
+  const [panel, setPanel] = useState<"colour" | "more" | "shapes" | null>(null);
+  useBackToClose(true, onClose);
   const [frame, setFrame] = useState(initialFrame);
   const { onMoveStart, onResizeStart } = useFloatingWindow(frame, setFrame);
   useKeepOnScreen(shapesMenuRef, shapesOpen);
@@ -117,6 +192,7 @@ function SlideBoard({ store, onClose }: { store: RefObject<BoardStore>; onClose:
   // Canvas event handlers are bound once, so they read the current values from here.
   const live = useRef({ tool, shapeDef, style });
   live.current = { tool, shapeDef, style };
+  const attachView = useBoardView(isMobile);
 
   // ── History ────────────────────────────────────────────────
   const record = useCallback(() => {
@@ -185,21 +261,19 @@ function SlideBoard({ store, onClose }: { store: RefObject<BoardStore>; onClose:
     const canvas = new Canvas(element, { preserveObjectStacking: true, targetFindTolerance: 8 });
     canvasRef.current = canvas;
 
-    const resize = () => {
-      const scale = Math.max(
-        0.1,
-        Math.min((area.clientWidth - 24) / BOARD_W, (area.clientHeight - 24) / BOARD_H),
-      );
-      canvas.setDimensions({ width: BOARD_W * scale, height: BOARD_H * scale });
-      canvas.setZoom(scale);
-    };
-    const observer = new ResizeObserver(resize);
-    observer.observe(area);
-    resize();
-
     let drag: { start: XY; end: XY; preview: FabricObject | null } | null = null;
     let erasing = false;
     let erased = false;
+    /** The second finger came down: what the first one drew was not meant. */
+    let isPinched = false;
+    const detachView = attachView(canvas, area, () => {
+      isPinched = true;
+      if (drag?.preview) canvas.remove(drag.preview);
+      drag = null;
+      if (erasing && erased) void load();
+      erasing = false;
+      canvas.clearContext(canvas.contextTop);
+    });
 
     const eraseAt = (event: { viewportPoint: Point; scenePoint: Point }) => {
       const hit = canvas
@@ -225,7 +299,10 @@ function SlideBoard({ store, onClose }: { store: RefObject<BoardStore>; onClose:
       tuckUnderContents(canvas, target);
       record();
     });
-    canvas.on("path:created", record);
+    canvas.on("path:created", ({ path }) => {
+      if (isPinched) canvas.remove(path);
+      else record();
+    });
     // Fired before object:modified, so an emptied text box is gone before the snapshot is taken.
     canvas.on("text:editing:exited", ({ target }) => {
       if (!target.text.trim()) canvas.remove(target);
@@ -251,6 +328,7 @@ function SlideBoard({ store, onClose }: { store: RefObject<BoardStore>; onClose:
 
     canvas.on("mouse:down", (event) => {
       const point = event.scenePoint;
+      isPinched = false;
       switch (live.current.tool) {
         case "shape":
         case "text":
@@ -333,13 +411,13 @@ function SlideBoard({ store, onClose }: { store: RefObject<BoardStore>; onClose:
       document.fonts.removeEventListener("loadingdone", onFontsLoaded);
       commit();
       loadRef.current?.abort();
-      observer.disconnect();
+      detachView();
       canvasRef.current = null;
       // Detach now: dispose is async and would put the bare canvas element back into the host.
       canvas.wrapperEl.remove();
       void canvas.dispose();
     };
-  }, [commit, load, record]);
+  }, [commit, load, record, attachView]);
 
   // ── Tool mode ──────────────────────────────────────────────
   useEffect(() => {
@@ -451,6 +529,9 @@ function SlideBoard({ store, onClose }: { store: RefObject<BoardStore>; onClose:
     openSlide(slides.length - 1);
   };
 
+  /** After the last slide comes a new one. */
+  const nextSlide = () => (active === slides.length - 1 ? addSlide() : switchSlide(active + 1));
+
   const removeSlide = (index: number) => {
     if (slides.length < 2) return;
     commit();
@@ -487,12 +568,7 @@ function SlideBoard({ store, onClose }: { store: RefObject<BoardStore>; onClose:
         pages.push(page.toDataURL({ format: "jpeg", quality: 0.92, multiplier: 2 }));
         await page.dispose();
       }
-      const url = URL.createObjectURL(jpegsToPdf(pages, BOARD_W * 2, BOARD_H * 2));
-      const link = document.createElement("a");
-      link.href = url;
-      link.download = "slide-board.pdf";
-      link.click();
-      window.setTimeout(() => URL.revokeObjectURL(url), 10_000);
+      await giveFile(new File([jpegsToPdf(pages, BOARD_W * 2, BOARD_H * 2)], `${notesName()}.pdf`, { type: "application/pdf" }), isMobile);
     } catch {
       toast.error("Could not create the PDF");
     } finally {
@@ -572,12 +648,108 @@ function SlideBoard({ store, onClose }: { store: RefObject<BoardStore>; onClose:
     return () => document.removeEventListener("pointerdown", close, true);
   }, [shapesOpen]);
 
+  const pickShape = (def: ShapeDef) => {
+    setShapeDef(def);
+    setTool("shape");
+    setShapesOpen(false);
+    setPanel(null);
+  };
+
   const pageColors = [
     ...new Set([
       slide.background,
       ...(canvasRef.current?.getObjects() ?? []).flatMap((object) => readStyle(object).color ?? []),
     ]),
   ];
+
+  if (isMobile) {
+    const choose = (next: Tool) => {
+      setTool(next);
+      setPanel(null);
+    };
+    /** Closes the list after a choice. */
+    const then = (action: () => void) => () => {
+      setPanel(null);
+      action();
+    };
+    const open = (name: typeof panel) => setPanel(panel === name ? null : name);
+    const isLast = active === slides.length - 1;
+    return (
+      <div ref={rootRef} role="dialog" aria-modal aria-label="Slide board" className="fixed inset-0 z-[90] flex flex-col bg-slate-200 pb-[var(--safe-b)] pl-[var(--safe-l)] pr-[var(--safe-r)] pt-[var(--safe-t)] text-slate-800">
+        <header className="flex h-12 shrink-0 items-center gap-1 border-b border-slate-200 bg-white px-1">
+          <button type="button" disabled={active === 0} onClick={() => switchSlide(active - 1)} className={PHONE_NAV}><ChevronLeft size={18} /> Previous</button>
+          <span className="whitespace-nowrap px-1 text-sm font-semibold tabular-nums">{active + 1} / {slides.length}</span>
+          <button type="button" onClick={nextSlide} aria-label={isLast ? "Next: new slide" : "Next"} className={PHONE_NAV}>Next {isLast ? <Plus size={18} /> : <ChevronRight size={18} />}</button>
+          <span className="flex-1" />
+          <PhoneTool label="Share PDF" disabled={exporting} onClick={exportPdf}>{exporting ? <Loader2 className="animate-spin" /> : <Share2 />}</PhoneTool>
+          <PhoneTool label="Close" onClick={onClose}><X /></PhoneTool>
+        </header>
+        <div className={`flex min-h-0 flex-1 ${isLandscape ? "" : "flex-col-reverse"}`}>
+          <div role="toolbar" aria-label="Tools" className={`flex shrink-0 justify-around bg-white [scrollbar-width:none] ${isLandscape ? "w-[52px] flex-col items-center overflow-y-auto border-r" : "h-[54px] items-center border-t"} border-slate-200`}>
+            <PhoneTool label="Pen" active={tool === "pen"} onClick={() => choose("pen")}><Pencil /></PhoneTool>
+            <PhoneTool label="Eraser" active={tool === "eraser"} onClick={() => choose("eraser")}><Eraser /></PhoneTool>
+            <PhoneTool label="Colour" active={panel === "colour"} onClick={() => open("colour")}>
+              <span className="h-7 w-7 rounded-full border-2 border-slate-300" style={{ background: style.color }} />
+            </PhoneTool>
+            <PhoneTool label="Text" active={tool === "text"} onClick={() => choose("text")}><Type /></PhoneTool>
+            <PhoneTool label="Undo" disabled={slide.cursor === 0} onClick={() => travel(-1)}><Undo2 /></PhoneTool>
+            <PhoneTool label="Redo" disabled={slide.cursor === slide.history.length - 1} onClick={() => travel(1)}><Redo2 /></PhoneTool>
+            <PhoneTool label="More" active={panel === "more"} onClick={() => open("more")}><MoreHorizontal /></PhoneTool>
+          </div>
+          <section className="flex min-h-0 min-w-0 flex-1 touch-none items-center justify-center overflow-hidden">
+            <div ref={hostRef} className="shrink-0" />
+          </section>
+        </div>
+
+        {panel && (
+          <>
+            <div className="fixed inset-0 z-10" onClick={() => setPanel(null)} />
+            <div className={`absolute z-20 max-h-[70dvh] overflow-y-auto rounded-xl border border-slate-200 bg-white p-2 shadow-2xl ${
+              isLandscape ? "bottom-[calc(var(--safe-b)+8px)] left-[calc(var(--safe-l)+60px)] w-80" : "inset-x-2 bottom-[calc(var(--safe-b)+62px)]"
+            }`}>
+              {panel === "colour" && (
+                <div className="flex justify-around">
+                  {PHONE_COLORS.map(([name, color]) => (
+                    <button key={name} type="button" aria-label={name} title={name} aria-pressed={style.color === color} onClick={then(() => changeStyle({ color }))} className="flex h-12 w-12 items-center justify-center">
+                      <span className={`h-9 w-9 rounded-full border border-slate-400 ${style.color === color ? "ring-2 ring-blue-600 ring-offset-2" : ""}`} style={{ background: color }} />
+                    </button>
+                  ))}
+                </div>
+              )}
+              {panel === "shapes" && <ShapeList current={tool === "shape" ? shapeDef : null} onPick={pickShape} />}
+              {panel === "more" && (
+                <>
+                  <div className="grid grid-cols-3 gap-1">
+                    <PhoneItem label="Select" onClick={() => choose("select")}><MousePointer2 /></PhoneItem>
+                    <PhoneItem label="Shapes" onClick={() => setPanel("shapes")}><Shapes /></PhoneItem>
+                    <PhoneItem label="Image" onClick={then(() => fileInputRef.current?.click())}><ImagePlus /></PhoneItem>
+                    {hasSelection && <PhoneItem label="Copy" onClick={then(duplicate)}><Copy /></PhoneItem>}
+                    {hasSelection && <PhoneItem label="Delete" onClick={then(removeSelected)}><Trash2 /></PhoneItem>}
+                    {slides.length > 1 && <PhoneItem label="Delete slide" onClick={then(() => window.confirm(`Delete slide ${active + 1}?`) && removeSlide(active))}><Trash2 /></PhoneItem>}
+                  </div>
+                  <div className="mt-2 flex items-center justify-between border-t border-slate-200 px-2 pt-2 text-sm font-medium">
+                    Text size
+                    <NumberField label="Font size" min={8} max={400} value={style.fontSize} onChange={(fontSize) => changeStyle({ fontSize })} className="h-11 w-20 rounded-md border border-slate-300 px-2" />
+                  </div>
+                  <div className="flex items-center justify-between px-2 pt-1 text-sm font-medium">
+                    Slide
+                    <span className="flex">
+                      {BOARD_COLORS.slice(0, 5).map((color) => (
+                        <button key={color} type="button" aria-label={`Slide colour ${color}`} aria-pressed={slide.background === color} onClick={() => setBackground(color)} className="flex h-11 w-11 items-center justify-center">
+                          <span className={`h-8 w-8 rounded border border-slate-400 ${slide.background === color ? "ring-2 ring-blue-600 ring-offset-2" : ""}`} style={{ background: color }} />
+                        </button>
+                      ))}
+                    </span>
+                  </div>
+                </>
+              )}
+            </div>
+          </>
+        )}
+        <input ref={fileInputRef} type="file" accept="image/*" onChange={importImage} className="hidden" />
+      </div>
+    );
+  }
 
   return (
     <div
@@ -586,7 +758,7 @@ function SlideBoard({ store, onClose }: { store: RefObject<BoardStore>; onClose:
       aria-modal={!minimized}
       aria-label="Slide board"
       style={minimized ? frame : undefined}
-      className={`fixed z-[80] flex flex-col bg-slate-200 ${minimized ? "rounded-xl shadow-2xl ring-1 ring-slate-400" : "inset-0"}`}
+      className={`fixed z-[90] flex flex-col bg-slate-200 ${minimized ? "rounded-xl shadow-2xl ring-1 ring-slate-400" : "inset-0"}`}
     >
       {minimized && (
         <div
@@ -597,8 +769,8 @@ function SlideBoard({ store, onClose }: { store: RefObject<BoardStore>; onClose:
         >
           <Presentation size={16} />
           <span className="flex-1 text-sm font-semibold">Slide Board</span>
-          <button type="button" title="Maximise" aria-label="Maximise" onClick={() => setMinimized(false)} className="rounded p-1.5 hover:bg-white/20"><Maximize2 size={15} /></button>
-          <button type="button" title="Close" aria-label="Close" onClick={onClose} className="rounded p-1.5 hover:bg-red-500"><X size={16} /></button>
+          <button type="button" title="Maximise" aria-label="Maximise" onClick={() => setMinimized(false)} className="flex h-10 w-10 items-center justify-center rounded hover:bg-white/20"><Maximize2 size={15} /></button>
+          <button type="button" title="Close" aria-label="Close" onClick={onClose} className="flex h-10 w-10 items-center justify-center rounded hover:bg-red-500"><X size={16} /></button>
         </div>
       )}
       <header className="relative z-20 flex flex-wrap items-center gap-1 border-b border-slate-200 bg-white px-3 py-2">
@@ -621,31 +793,7 @@ function SlideBoard({ store, onClose }: { store: RefObject<BoardStore>; onClose:
           </ToolButton>
           {shapesOpen && (
             <div ref={shapesMenuRef} className="absolute left-0 top-full mt-2 max-h-[70vh] w-80 overflow-y-auto rounded-xl border border-slate-200 bg-white p-3 shadow-2xl max-sm:fixed max-sm:inset-x-3 max-sm:top-24 max-sm:w-auto">
-              {SHAPE_GROUPS.map((group) => (
-                <div key={group.title} className="mb-3 last:mb-0">
-                  <h3 className="mb-1 text-xs font-bold text-slate-700">{group.title}</h3>
-                  <div className="grid grid-cols-8 gap-0.5">
-                    {group.shapes.map((def) => (
-                      <button
-                        key={def.id}
-                        type="button"
-                        title={def.label}
-                        aria-label={def.label}
-                        onClick={() => {
-                          setShapeDef(def);
-                          setTool("shape");
-                          setShapesOpen(false);
-                        }}
-                        className={`flex aspect-square items-center justify-center rounded hover:bg-blue-50 hover:text-blue-600 ${
-                          tool === "shape" && shapeDef.id === def.id ? "bg-blue-100 text-blue-700" : "text-slate-700"
-                        }`}
-                      >
-                        <ShapeIcon def={def} />
-                      </button>
-                    ))}
-                  </div>
-                </div>
-              ))}
+              <ShapeList current={tool === "shape" ? shapeDef : null} onPick={pickShape} />
             </div>
           )}
         </div>
@@ -694,7 +842,7 @@ function SlideBoard({ store, onClose }: { store: RefObject<BoardStore>; onClose:
         </div>
         <label className="flex items-center gap-1.5">
           Font
-          <select value={style.fontFamily} onChange={(event) => changeStyle({ fontFamily: event.target.value })} className="w-36 rounded-md border border-slate-300 bg-white px-1.5 py-1 text-slate-800">
+          <select value={style.fontFamily} onChange={(event) => changeStyle({ fontFamily: event.target.value })} className="h-10 w-36 rounded-md border border-slate-300 bg-white px-1.5 text-slate-800">
             {FONTS.map((font) => <option key={font} value={font} style={{ fontFamily: font }}>{font}</option>)}
           </select>
         </label>
@@ -769,8 +917,51 @@ function tuckUnderContents(canvas: Canvas, shape: FabricObject) {
   if (lowest !== -1 && lowest < objects.indexOf(shape)) canvas.moveObjectTo(shape, lowest);
 }
 
+/** The whole slide, also when only a part of it is on screen. */
 function thumbnail(canvas: Canvas) {
-  return canvas.toDataURL({ format: "jpeg", quality: 0.7, multiplier: 240 / canvas.getWidth() });
+  const zoom = canvas.getZoom();
+  const [, , , , left, top] = canvas.viewportTransform;
+  const width = BOARD_W * zoom;
+  return canvas.toDataURL({ format: "jpeg", quality: 0.7, multiplier: 240 / width, left, top, width, height: BOARD_H * zoom });
+}
+
+function ShapeList({ current, onPick }: { current: ShapeDef | null; onPick: (def: ShapeDef) => void }) {
+  return SHAPE_GROUPS.map((group) => (
+    <div key={group.title} className="mb-3 last:mb-0">
+      <h3 className="mb-1 text-xs font-bold text-slate-700">{group.title}</h3>
+      <div className="grid grid-cols-8 gap-0.5 pointer-coarse:grid-cols-6">
+        {group.shapes.map((def) => (
+          <button
+            key={def.id}
+            type="button"
+            title={def.label}
+            aria-label={def.label}
+            onClick={() => onPick(def)}
+            className={`flex aspect-square items-center justify-center rounded hover:bg-blue-50 hover:text-blue-600 ${current?.id === def.id ? "bg-blue-100 text-blue-700" : "text-slate-700"}`}
+          >
+            <ShapeIcon def={def} />
+          </button>
+        ))}
+      </div>
+    </div>
+  ));
+}
+
+function PhoneTool({ label, active, disabled, onClick, children }: { label: string; active?: boolean; disabled?: boolean; onClick: () => void; children: ReactNode }) {
+  return (
+    <button type="button" aria-label={label} title={label} aria-pressed={active} disabled={disabled} onClick={onClick} className={`flex h-11 w-11 shrink-0 items-center justify-center rounded-lg disabled:opacity-35 [&_svg]:h-[22px] [&_svg]:w-[22px] ${active ? "bg-blue-100 text-blue-700" : ""}`}>
+      {children}
+    </button>
+  );
+}
+
+function PhoneItem({ label, onClick, children }: { label: string; onClick: () => void; children: ReactNode }) {
+  return (
+    <button type="button" onClick={onClick} className="flex h-16 flex-col items-center justify-center gap-1 rounded-lg text-xs font-medium hover:bg-slate-100 [&_svg]:h-5 [&_svg]:w-5">
+      {children}
+      {label}
+    </button>
+  );
 }
 
 function ToolButton({
@@ -797,7 +988,7 @@ function ToolButton({
       aria-expanded={expanded}
       disabled={disabled}
       onClick={onClick}
-      className={`flex items-center gap-1.5 rounded-lg p-2 disabled:opacity-35 ${
+      className={`flex h-11 min-w-11 items-center justify-center gap-1.5 rounded-lg px-2 disabled:opacity-35 ${
         active ? "bg-blue-100 text-blue-700" : "text-slate-700 enabled:hover:bg-slate-100"
       }`}
     >
