@@ -1,37 +1,8 @@
-// ============================================
-// Page Calculation Utilities
-// ============================================
-
 import { getBookConfig } from "@/config/book.config";
+import { bookUrl } from "@/config/paths";
 
-/**
- * Clamp a page number to valid range [1, totalPages].
- */
-export function clampPage(page: number, totalPages?: number): number {
-  const max = totalPages ?? getBookConfig().totalPages;
-  return Math.max(1, Math.min(page, max));
-}
-
-/**
- * Calculate the spread pages for double-page view.
- * For page N, the spread is [N, N+1] (if N is odd) or [N-1, N] (if N is even).
- * Page 1 (cover) is always shown alone.
- */
-export function getSpreadPages(
-  page: number,
-  totalPages?: number
-): [number, number | null] {
-  const max = totalPages ?? getBookConfig().totalPages;
-
-  if (page === 1) return [1, null];
-  if (page === max && page % 2 === 0) return [page, null];
-
-  if (page % 2 === 0) {
-    return [page - 1, page];
-  } else {
-    const right = page + 1 <= max ? page + 1 : null;
-    return [page, right];
-  }
+export function clampPage(page: number, totalPages: number): number {
+  return Math.max(1, Math.min(page, totalPages));
 }
 
 /**
@@ -42,18 +13,20 @@ export function getSpreadStart(page: number): number {
   return page > 1 && page % 2 === 1 ? page - 1 : page;
 }
 
-/**
- * Get the page image path.
- */
-export function getPageImagePath(pageNum: number, ext?: string): string {
-  const pageExt = ext ?? getBookConfig().pageExt;
-  return `./resources/book/page_${pageNum}.${pageExt}`;
+/** Pages on screen: one, or both pages of the spread. */
+export function getVisiblePages(page: number, viewMode: "single" | "double", totalPages: number): number[] {
+  if (viewMode === "single") return [page];
+  const start = getSpreadStart(page);
+  if (start === 1 || start >= totalPages) return [start];
+  return [start, start + 1];
 }
 
-/**
- * Parse a size string like "1024x720" into width and height.
- */
+export function getPageImagePath(pageNum: number): string {
+  return bookUrl(`resources/book/page_${pageNum}.${getBookConfig().pageExt}`);
+}
+
+/** Parse a size like "1024x720". */
 export function parseSize(size: string): { width: number; height: number } {
   const [w, h] = size.split("x").map(Number);
-  return { width: w ?? 1024, height: h ?? 720 };
+  return { width: w || 1024, height: h || 720 };
 }

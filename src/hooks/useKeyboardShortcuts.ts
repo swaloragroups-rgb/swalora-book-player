@@ -1,32 +1,29 @@
-// ============================================
-// useKeyboardShortcuts Hook — Centralized keyboard handling
-// ============================================
-
 import { useHotkeys } from "react-hotkeys-hook";
 import { useBookStore } from "@/store/useBookStore";
 import { useUIStore } from "@/store/useUIStore";
+import { useNotesStore } from "@/store/useNotesStore";
+import { useDrawingStore } from "@/store/useDrawingStore";
 import { useFullscreen } from "./useFullscreen";
 
+/** Off while typing (the library ignores form fields) and while a window is open. */
 export function useKeyboardShortcuts() {
-  const { nextPage, prevPage, setPage, totalPages } =
-    useBookStore();
-  const { setActiveModal } = useUIStore();
+  const { nextPage, prevPage, setPage, totalPages } = useBookStore();
   const { toggleFullscreen } = useFullscreen();
+  const enabled = useUIStore((s) => !s.openItem && s.previewPage === null);
+  const options = { preventDefault: true, enabled };
 
-  // Navigation
-  useHotkeys("right, ArrowRight", () => nextPage(), { preventDefault: true });
-  useHotkeys("left, ArrowLeft", () => prevPage(), { preventDefault: true });
-  useHotkeys("home", () => setPage(1), { preventDefault: true });
-  useHotkeys("end", () => setPage(totalPages), { preventDefault: true });
+  useHotkeys("right", nextPage, options);
+  useHotkeys("left", prevPage, options);
+  useHotkeys("home", () => setPage(1), options);
+  useHotkeys("end", () => setPage(totalPages), options);
+  useHotkeys("f", toggleFullscreen, options);
 
-  // Fullscreen
-  useHotkeys("f", () => toggleFullscreen(), { preventDefault: true });
-
-  // Close modals
-  useHotkeys("escape", () => setActiveModal(null));
-
-  // Shortcuts help
-  useHotkeys("shift+/", () => setActiveModal("shortcuts"), {
-    preventDefault: true,
+  useHotkeys("escape", () => {
+    const ui = useUIStore.getState();
+    useNotesStore.getState().setPlacing(false);
+    if (ui.openItem || ui.previewPage !== null) return; // those windows close themselves
+    if (useDrawingStore.getState().activeTool !== "none") useDrawingStore.getState().setTool("none");
+    else if (ui.teachTool) ui.set({ teachTool: null });
+    else ui.closeSidebar();
   });
 }

@@ -1,48 +1,59 @@
 // ============================================
-// UI Store — Sidebar, modals, panels, preloader
+// UI Store — panels, smartboard tools, loader
 // ============================================
-
 import { create } from "zustand";
+import type { InteractiveItem } from "@/types/book.types";
 
-type ModalType =
-  | "spotlight"
-  | "activity"
-  | "video"
-  | "print"
-  | "shortcuts"
-  | null;
+export type SidebarTab = "contents" | "media" | "activities";
+export type TeachTool = "spotlight" | "curtain" | null;
+
+export interface OpenItem {
+  item: InteractiveItem;
+  rect?: DOMRect;
+}
 
 interface UIState {
   isSidebarOpen: boolean;
-  isToolbarVisible: boolean;
-  isPreloaderVisible: boolean;
-  activeModal: ModalType;
-  /** Separate from activeModal: the minimised board stays open while the player is used. */
+  sidebarTab: SidebarTab;
+  /** The first page is on screen, so the loader can go. */
+  isPageReady: boolean;
   isSlideBoardOpen: boolean;
+  /** The activity, video or audio that is open. */
+  openItem: OpenItem | null;
+  previewPage: number | null;
 
-  // Actions
-  toggleSidebar: () => void;
-  setSidebarOpen: (open: boolean) => void;
-  setPreloaderVisible: (visible: boolean) => void;
-  setActiveModal: (modal: ModalType) => void;
-  setSlideBoardOpen: (open: boolean) => void;
+  // Smartboard teaching mode
+  isTeaching: boolean;
+  teachTool: TeachTool;
+  isTimerOpen: boolean;
+
+  openSidebar: (tab: SidebarTab) => void;
+  closeSidebar: () => void;
+  set: (
+    change: Partial<Omit<UIState, "set" | "openSidebar" | "closeSidebar" | "startTeaching" | "stopTeaching" | "reset">>,
+  ) => void;
+  startTeaching: () => void;
+  stopTeaching: () => void;
+  reset: () => void;
 }
 
-export const useUIStore = create<UIState>((set) => ({
+const TEACH_OFF = { isTeaching: false, teachTool: null, isTimerOpen: false };
+const START = {
   isSidebarOpen: false,
-  isToolbarVisible: true,
-  isPreloaderVisible: true,
-  activeModal: null,
+  sidebarTab: "contents" as SidebarTab,
+  isPageReady: false,
   isSlideBoardOpen: false,
+  openItem: null,
+  previewPage: null,
+  ...TEACH_OFF,
+};
 
-  toggleSidebar: () => set((s) => ({ isSidebarOpen: !s.isSidebarOpen })),
-
-  setSidebarOpen: (open) => set({ isSidebarOpen: open }),
-
-  setPreloaderVisible: (visible) => set({ isPreloaderVisible: visible }),
-
-  setActiveModal: (modal) => set({ activeModal: modal }),
-
-  setSlideBoardOpen: (open) => set({ isSlideBoardOpen: open }),
-
+export const useUIStore = create<UIState>((set) => ({
+  ...START,
+  openSidebar: (tab) => set({ isSidebarOpen: true, sidebarTab: tab }),
+  closeSidebar: () => set({ isSidebarOpen: false }),
+  set: (change) => set(change),
+  startTeaching: () => set({ isTeaching: true }),
+  stopTeaching: () => set(TEACH_OFF),
+  reset: () => set(START),
 }));

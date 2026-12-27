@@ -5,11 +5,19 @@
   "type": "module",
   "scripts": {
     "dev": "vite",
-    "build": "tsc --noEmit && vite build",
-    "preview": "vite preview"
+    "build": "npm run book:check && tsc --noEmit && vite build",
+    "preview": "vite preview",
+    "book:new": "node scripts/new-book.mjs",
+    "book:check": "node scripts/check-book.mjs",
+    "book:qr": "node scripts/qr.mjs"
   },
   "dependencies": {
-    "embla-carousel-react": "^8.6.0",
+    "@fontsource-variable/inter": "^6.0.1",
+    "@fontsource/caveat": "^6.0.1",
+    "@fontsource/merriweather": "^6.0.1",
+    "@fontsource/mukta": "^6.0.0",
+    "@fontsource/poppins": "^6.0.0",
+    "@fontsource/roboto": "^6.0.1",
     "fabric": "^7.2.0",
     "framer-motion": "^12.34.3",
     "lucide-react": "^0.575.0",
@@ -23,15 +31,25 @@
     "zustand": "^5.0.11"
   },
   "devDependencies": {
+    "@napi-rs/canvas": "^1.2.1",
     "@tailwindcss/vite": "^4.2.1",
     "@types/react": "^19.2.14",
     "@types/react-dom": "^19.2.3",
     "@vitejs/plugin-react": "^5.1.4",
     "eslint": "^10.0.2",
+    "pdfjs-dist": "^6.5.438",
     "prettier": "^3.8.1",
+    "qrcode": "^1.5.4",
     "tailwindcss": "^4.2.1",
     "typescript": "^5.9.3",
-    "vite": "^7.3.1",
-    "vite-plugin-singlefile": "^2.3.2"
+    "vite": "^7.3.1"
+  },
+  "overrides": {
+    "jsdom": {
+      "parse5": "^8.1.1"
+    }
+  },
+  "engines": {
+    "node": ">=24"
   }
 }

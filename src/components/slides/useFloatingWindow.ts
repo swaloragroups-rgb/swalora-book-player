@@ -26,9 +26,12 @@ function fitToScreen({ left, top, width, height }: Frame): Frame {
   };
 }
 
-/** First position: bottom right, clear of the player's top bar and toolbar. */
-export const initialFrame = (): Frame =>
-  fitToScreen({ left: window.innerWidth, top: window.innerHeight - 480 - 64, width: 680, height: 480 });
+/** First position: in the middle, large enough to teach with. */
+export const initialFrame = (): Frame => {
+  const width = Math.min(1180, window.innerWidth * 0.9);
+  const height = Math.min(860, window.innerHeight * 0.92);
+  return fitToScreen({ left: (window.innerWidth - width) / 2, top: (window.innerHeight - height) / 2, width, height });
+};
 
 /** Position and size of a window the user can drag and resize. */
 export function useFloatingWindow(frame: Frame, setFrame: (frame: Frame) => void) {

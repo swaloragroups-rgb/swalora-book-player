@@ -75,7 +75,7 @@ export default function BoardColorPicker({ label, color, onChange, presets, page
         aria-label={label}
         aria-expanded={open}
         onClick={() => setOpen((value) => !value)}
-        className="flex items-center gap-1.5 rounded-md border border-slate-300 py-1 pl-1 pr-1.5 hover:bg-slate-50"
+        className="flex h-10 items-center gap-1.5 rounded-md border border-slate-300 px-2 hover:bg-slate-50"
       >
         <Swatch color={color} />
         <ChevronDown size={12} />
