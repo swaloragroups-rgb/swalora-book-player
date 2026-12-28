@@ -1,9 +1,8 @@
 // ============================================
 // PopupWindow — frame for activities, videos and the enlarged page
 // ============================================
-// Closes with X, Escape or the browser's back button. A window over the book on
-// larger screens, with a button for full screen; the whole screen on phones,
-// except a video on an upright phone, which is as wide as the phone.
+// Closes with X, Escape, a click beside it or the browser's back button. On every
+// device a window over the book, with a button for full screen.
 // ============================================
 import { useEffect, useRef, useState } from "react";
 import type { ReactNode } from "react";
@@ -19,6 +18,8 @@ interface PopupWindowProps {
   /** Size when not full screen. */
   size: { width: number; height: number };
   isVideo?: boolean;
+  /** Height on an upright phone, when the content does not need all of it. */
+  phoneHeight?: string;
   onClose: () => void;
   /** More buttons in the header. */
   actions?: ReactNode;
@@ -27,14 +28,19 @@ interface PopupWindowProps {
 
 export const HEADER_BTN = "flex h-11 w-11 shrink-0 items-center justify-center rounded-lg text-white hover:bg-white/20";
 
-export default function PopupWindow({ title, Icon, color, size, isVideo = false, onClose, actions, children }: PopupWindowProps) {
+export default function PopupWindow({ title, Icon, color, size, isVideo = false, phoneHeight, onClose, actions, children }: PopupWindowProps) {
   const { isMobile, isLandscape } = useResponsive();
   const [isLarge, setIsLarge] = useState(false);
   const ref = useRef<HTMLDivElement>(null);
-  const wideVideo = isMobile && isVideo && !isLandscape;
-  const full = isMobile ? !wideVideo : isLarge;
-  /** Phone held sideways: the video takes the whole screen, with the header over it. */
-  const overlay = isMobile && isVideo && isLandscape;
+  const full = isLarge;
+  /** Video on the whole screen of a phone: the header lies over it. */
+  const overlay = isMobile && isVideo && full;
+  const header = `${isMobile && isLandscape ? 2.875 : 3.25}rem`;
+  const box = !isMobile
+    ? { width: `${size.width / 16}rem`, height: `calc(${size.height / 16}rem + ${header})` }
+    : isVideo
+      ? { width: `min(94vw, calc((94dvh - ${header}) * 16 / 9))` } // the video gives the height
+      : { width: isLandscape ? "86vw" : "94vw", height: isLandscape ? "94dvh" : (phoneHeight ?? "86dvh") };
   const closeRef = useRef(onClose);
   closeRef.current = onClose;
 
@@ -54,9 +60,7 @@ export default function PopupWindow({ title, Icon, color, size, isVideo = false,
 
   const shape = full
     ? "h-full w-full pb-[var(--safe-b)] pl-[var(--safe-l)] pr-[var(--safe-r)]"
-    : wideVideo
-      ? "w-full"
-      : "max-h-[94dvh] max-w-[94vw] rounded-xl";
+    : `${isMobile && !isLandscape ? "max-h-[86dvh]" : "max-h-[94dvh]"} max-w-[94vw] rounded-xl`;
   return (
     <div className="fixed inset-0 z-[95] flex items-center justify-center bg-slate-950/60" onClick={onClose}>
       <div
@@ -67,13 +71,13 @@ export default function PopupWindow({ title, Icon, color, size, isVideo = false,
         tabIndex={-1}
         onClick={(e) => e.stopPropagation()}
         className={`relative flex flex-col overflow-hidden shadow-2xl outline-none ${overlay ? "bg-black" : "bg-white"} ${shape}`}
-        style={full || wideVideo ? undefined : { width: `${size.width / 16}rem`, height: `calc(${size.height / 16}rem + 3.25rem)` }}
+        style={full ? undefined : box}
       >
         <header
           className={`flex shrink-0 items-center gap-3 pl-3 pr-1 text-white ${overlay ? "absolute inset-x-0 top-0 z-10 bg-linear-to-b from-black/70 to-transparent pl-[calc(var(--safe-l)+12px)] pr-[calc(var(--safe-r)+4px)]" : ""}`}
           style={{
             background: overlay ? undefined : "var(--theme-color-contrast)",
-            height: `calc(${isMobile && isLandscape ? 2.875 : 3.25}rem + ${full ? "var(--safe-t)" : "0px"})`,
+            height: `calc(${header} + ${full ? "var(--safe-t)" : "0px"})`,
             paddingTop: full ? "var(--safe-t)" : undefined,
           }}
         >
@@ -82,16 +86,14 @@ export default function PopupWindow({ title, Icon, color, size, isVideo = false,
           </span>
           <h2 className="min-w-0 flex-1 truncate text-base font-semibold">{title}</h2>
           {actions}
-          {!isMobile && (
-            <button type="button" onClick={() => setIsLarge(!isLarge)} className={HEADER_BTN} title={isLarge ? "Smaller" : "Full screen"} aria-label={isLarge ? "Smaller" : "Full screen"}>
-              {isLarge ? <Minimize2 size={19} /> : <Maximize2 size={19} />}
-            </button>
-          )}
+          <button type="button" onClick={() => setIsLarge(!isLarge)} className={HEADER_BTN} title={isLarge ? "Smaller" : "Full screen"} aria-label={isLarge ? "Smaller" : "Full screen"}>
+            {isLarge ? <Minimize2 size={19} /> : <Maximize2 size={19} />}
+          </button>
           <button type="button" onClick={onClose} className={HEADER_BTN} title="Close" aria-label="Close">
             <X size={22} />
           </button>
         </header>
-        <div className={`relative min-h-0 ${wideVideo ? "aspect-video w-full" : "flex-1"}`}>{children}</div>
+        <div className={`relative min-h-0 ${isMobile && isVideo && !full ? "aspect-video w-full" : "flex-1"}`}>{children}</div>
       </div>
     </div>
   );

@@ -1,11 +1,13 @@
 // ============================================
-// FlipBook — double-page book with turning pages
+// FlipBook — book with turning pages, two at a time or one
 // ============================================
 // Our own page-turn engine; no library.
 //  • Inner pages fold like paper (see foldGeometry), with light on the curl and
 //    shadows on the pages around it. The cover and back turn as stiff boards.
 //  • Turn by dragging a page from anywhere, by a click on a corner, or by
 //    changing `page`. A turn can be interrupted at any moment.
+//  • `single` shows one page: the right half of the book, with the spine at its left
+//    edge. Going back is the same turn played backwards.
 //  • React renders the pages. While a page turns, only styles are changed
 //    directly on the elements, so nothing re-renders during the animation.
 // ============================================
@@ -20,6 +22,8 @@ import { foldPage, gradientFrom, keepAttached, toClipPath, type Vec } from "./fo
 const PRELOAD_PAGES = 4;
 const TURN_MS = 1500;
 const DRAG_START_PX = 8;
+/** Stands for the empty back of the sheet in a single-page book. */
+const BLANK = 0;
 
 interface FlipBookProps {
   /** Page to show (1-indexed); either page of a spread works. */
@@ -27,10 +31,14 @@ interface FlipBookProps {
   totalPages: number;
   pageWidth: number;
   pageHeight: number;
+  /** One page instead of two. No dragging: ZoomArea handles the fingers. */
+  single?: boolean;
+  /** Pages to have ready on each side. */
+  preload?: number;
   /** No dragging, e.g. while drawing. Changing `page` still turns the book. */
   disabled?: boolean;
   /** Called with the first page of the new spread when the reader turns it. */
-  onPageChange: (page: number) => void;
+  onPageChange?: (page: number) => void;
   renderPage: (pageNum: number) => ReactNode;
 }
 
@@ -39,6 +47,8 @@ interface Turn {
   from: number; // spread starts
   to: number;
   stiff: boolean;
+  /** Single page going back: the corner travels from the far side to its place. */
+  reverse: boolean;
   /** Where the corner is held: y of the corner and its position now. */
   cornerY: number;
   corner: Vec;
@@ -51,7 +61,7 @@ const easeInOut = (t: number) => (1 - Math.cos(Math.PI * t)) / 2;
 const easeOut = (t: number) => 1 - (1 - t) ** 3;
 
 export default function FlipBook(props: FlipBookProps) {
-  const { page, totalPages, pageWidth: W, pageHeight: H, disabled = false, renderPage } = props;
+  const { page, totalPages, pageWidth: W, pageHeight: H, single = false, preload, disabled = false, renderPage } = props;
   const live = useRef(props);
   live.current = props;
 
@@ -59,14 +69,15 @@ export default function FlipBook(props: FlipBookProps) {
   const rootRef = useRef<HTMLDivElement>(null);
   const castRef = useRef<HTMLDivElement>(null);
   const pageEls = useRef(new Map<number, HTMLDivElement>());
-  const shownRef = useRef(getSpreadStart(page)); // spread lying open
+  const spreadOf = (p: number) => (live.current.single ? p : getSpreadStart(p));
+  const shownRef = useRef(spreadOf(page)); // spread lying open
   const turnRef = useRef<Turn | null>(null);
   const frameRef = useRef(0);
   const draggedRef = useRef(false);
 
   /** [left, right] pages of a spread; null where the table shows. */
   const pagesOf = (start: number): [number | null, number | null] => {
-    if (start === 1) return [null, 1];
+    if (live.current.single || start === 1) return [null, start];
     return [start, start + 1 <= live.current.totalPages ? start + 1 : null];
   };
 
@@ -91,10 +102,10 @@ export default function FlipBook(props: FlipBookProps) {
       put(left, "left", 2);
       put(right, "right", 2);
     } else {
-      const { forward } = turn;
-      const old = pagesOf(turn.from);
-      const next = pagesOf(turn.to);
-      const [front, back] = forward ? [old[1], next[0]] : [old[0], next[1]];
+      const forward = turn.forward || turn.reverse;
+      const old = pagesOf(turn.reverse ? turn.to : turn.from);
+      const next = pagesOf(turn.reverse ? turn.from : turn.to);
+      const [front, back] = live.current.single ? [old[1], BLANK] : forward ? [old[1], next[0]] : [old[0], next[1]];
       const [resting, uncovered] = forward ? [old[0], next[1]] : [old[1], next[0]];
       const near = forward ? "right" : "left"; // side the page leaves
       const far = forward ? "left" : "right";
@@ -232,7 +243,7 @@ export default function FlipBook(props: FlipBookProps) {
       last = now;
       const t = Math.min(1, elapsed / ms);
       const k = ease(t);
-      const end = { x: complete ? -w : w, y: turn.cornerY };
+      const end = { x: complete !== turn.reverse ? -w : w, y: turn.cornerY };
       const up = Math.sin(Math.PI * k) * lift * h * (turn.cornerY > 0 ? -1 : 1);
       turn.corner = keepAttached(
         { x: start.x + (end.x - start.x) * k, y: start.y + (end.y - start.y) * k + up },
@@ -247,22 +258,24 @@ export default function FlipBook(props: FlipBookProps) {
 
   const begin = (to: number, cornerY: number): Turn => {
     const from = shownRef.current;
-    const single = (start: number) => pagesOf(start).includes(null);
+    const { single: isSingle, pageWidth: w } = live.current;
+    const alone = (start: number) => !isSingle && pagesOf(start).includes(null);
+    const reverse = !!isSingle && to < from;
     return {
       forward: to > from,
+      reverse,
       from,
       to,
-      stiff: single(from) || single(to),
+      stiff: alone(from) || alone(to),
       cornerY,
-      corner: { x: live.current.pageWidth, y: cornerY },
+      corner: { x: reverse ? -w : w, y: cornerY },
     };
   };
 
   // ── Turn when the page prop changes ────────────────────────────────
   const turnToPage = () => {
-    const target = getSpreadStart(live.current.page);
+    const target = spreadOf(live.current.page);
     if (target === shownRef.current) return;
-    if (matchMedia("(prefers-reduced-motion: reduce)").matches) return settle(target);
     turnRef.current = { ...begin(target, live.current.pageHeight), auto: true };
     playFlipSound(TURN_MS * 0.25);
     animateTo(true, TURN_MS, easeInOut, 0.16, () => settle(target));
@@ -271,7 +284,7 @@ export default function FlipBook(props: FlipBookProps) {
   useEffect(() => {
     const running = turnRef.current;
     if (running) {
-      if (running.to === getSpreadStart(page)) return; // on its way there
+      if (running.to === spreadOf(page)) return; // on its way there
       if (running.auto) {
         // Pressed again during a turn: let that page fall quickly, then turn the next.
         animateTo(true, 240, easeOut, 0, () => {
@@ -296,7 +309,7 @@ export default function FlipBook(props: FlipBookProps) {
     const left = Math.abs((complete ? -w : w) - turn.corner.x) / (2 * w);
     animateTo(complete, 180 + left * 620, easeOut, turn.stiff ? 0 : 0.04, () => {
       settle(complete ? turn.to : turn.from);
-      if (complete) live.current.onPageChange(turn.to);
+      if (complete) live.current.onPageChange?.(turn.to);
     });
   };
 
@@ -316,7 +329,7 @@ export default function FlipBook(props: FlipBookProps) {
 
   const onPointerDown = (e: ReactPointerEvent) => {
     draggedRef.current = false;
-    if (live.current.disabled || turnRef.current || e.button !== 0 || !e.isPrimary) return;
+    if (live.current.single || live.current.disabled || turnRef.current || e.button !== 0 || !e.isPrimary) return;
     const from = locate(e);
     const { onRight } = from;
     const to = neighbour(onRight);
@@ -372,7 +385,7 @@ export default function FlipBook(props: FlipBookProps) {
       e.stopPropagation();
       return;
     }
-    if (live.current.disabled || (e.target as Element).closest("button, a, textarea")) return;
+    if (live.current.single || live.current.disabled || (e.target as Element).closest("button, a, textarea")) return;
     const { pageWidth: w, pageHeight: h } = live.current;
     const at = locate(e);
     const size = w * 0.11;
@@ -380,13 +393,14 @@ export default function FlipBook(props: FlipBookProps) {
     const to = neighbour(at.onRight);
     if (to === null) return;
     e.stopPropagation();
-    if (!turnRef.current) live.current.onPageChange(to);
+    if (!turnRef.current) live.current.onPageChange?.(to);
   };
 
   // ── Pages to render ────────────────────────────────────────────────
   const needed = new Set<number>();
-  for (const start of [shownRef.current, getSpreadStart(page)]) {
-    for (let p = start - PRELOAD_PAGES; p <= start + 1 + PRELOAD_PAGES; p++) {
+  const ahead = preload ?? PRELOAD_PAGES;
+  for (const start of [shownRef.current, spreadOf(page)]) {
+    for (let p = start - ahead; p <= start + (single ? 0 : 1) + ahead; p++) {
       if (p >= 1 && p <= totalPages) needed.add(p);
     }
   }
@@ -395,10 +409,10 @@ export default function FlipBook(props: FlipBookProps) {
     <div
       ref={rootRef}
       className="relative isolate"
-      style={{ width: W * 2, height: H, touchAction: disabled ? undefined : "none" }}
+      style={{ width: W * 2, height: H, left: single ? -W : 0, touchAction: disabled ? undefined : "none" }}
       onPointerDown={onPointerDown}
       onClickCapture={onClickCapture}
-      data-flipbook
+      data-flipbook={single ? undefined : ""}
     >
       {[...needed].sort((a, b) => a - b).map((num) => (
         <div
@@ -413,15 +427,27 @@ export default function FlipBook(props: FlipBookProps) {
         >
           {renderPage(num)}
           {/* Paper curves into the spine */}
-          <div
+          {!single && <div
             className={`pointer-events-none absolute inset-y-0 z-30 w-[7%] ${
               num % 2 ? "left-0 bg-linear-to-r" : "right-0 bg-linear-to-l"
             } from-black/20 via-black/5 to-transparent`}
-          />
+          />}
           {/* Light and shadow while turning; must stay the last child */}
           <div className="pointer-events-none absolute inset-0 z-40" />
         </div>
       ))}
+      {single && (
+        <div
+          ref={(el) => {
+            if (el) pageEls.current.set(BLANK, el);
+            else pageEls.current.delete(BLANK);
+          }}
+          className="pointer-events-none absolute left-0 top-0 bg-white"
+          style={{ width: W, height: H }}
+        >
+          <div className="absolute inset-0" />
+        </div>
+      )}
       <div ref={castRef} className="pointer-events-none absolute inset-0 z-[4]" />
     </div>
   );

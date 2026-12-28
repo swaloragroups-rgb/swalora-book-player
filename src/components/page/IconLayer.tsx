@@ -10,9 +10,10 @@ export default function IconLayer({ pageNum, pageWidth }: { pageNum: number; pag
   const setUI = useUIStore((s) => s.set);
   const items = getPageItems(pageNum);
   if (!items.length) return null;
-  // 44px to touch; the coloured disc shrinks a little on small pages.
-  const disc = Math.round(Math.max(30, Math.min(40, pageWidth * 0.07), pageWidth * 0.045));
-  const touch = Math.max(44, disc + 4);
+  // The coloured disc follows the page. Only a little more than what is seen can be
+  // touched: a tap on the page itself must never open an activity.
+  const disc = Math.round(Math.max(20, Math.min(40, pageWidth * 0.062), pageWidth * 0.045));
+  const touch = disc + 10;
 
   return (
     <div className="pointer-events-none absolute inset-0 z-20">
@@ -35,8 +36,8 @@ export default function IconLayer({ pageNum, pageWidth }: { pageNum: number; pag
             onTouchStart={stop}
           >
             <span
-              className="flex items-center justify-center rounded-full border-2 border-white text-white shadow-md transition-transform duration-150 group-hover:scale-110 group-active:scale-95"
-              style={{ background: color, width: disc, height: disc }}
+              className="flex items-center justify-center rounded-full border-white text-white shadow-md transition-transform duration-150 group-hover:scale-110 group-active:scale-95"
+              style={{ background: color, width: disc, height: disc, borderWidth: disc < 28 ? 1.5 : 2 }}
             >
               <Icon size={disc * 0.52} strokeWidth={2.2} />
             </span>
