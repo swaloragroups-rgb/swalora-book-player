@@ -1,0 +1,26 @@
+/* All activities in the small window of a phone. The program itself (app.js) is not changed. */
+
+/* The letter of an exercise stays round */
+.rounded-full.w-10.h-10 { flex-shrink: 0; }
+
+/* Narrow: three small cards side by side */
+@media (max-width: 480px) {
+  .grid-cols-3.gap-3 { gap: 6px; }
+  .grid-cols-3.gap-3 > .px-4 { padding-inline: 2px; }
+  .grid-cols-3.gap-3 > * > .uppercase { font-size: 11px; letter-spacing: 0; }
+}
+
+/* A phone held sideways: the height is for the question */
+@media (max-height: 420px) {
+  /* Score, Previous / Next and Check / Reset in one row */
+  #root .fixed.bottom-0.flex-wrap { flex-wrap: nowrap; padding: 5px 12px; }
+  #root .fixed.bottom-0.flex-wrap > .order-3 { order: 2; width: auto; }
+  #root .fixed.bottom-0.flex-wrap > .order-2 { order: 3; margin-left: 0; }
+  #root .shrink-0.pointer-events-none.w-full { height: 50px; } /* room kept free for that row */
+
+  #root .py-8 { padding-block: 10px; }
+  #root .p-6, #root .pt-6 { padding-top: 10px; }
+  #root .mb-8, #root .mb-14, #root .mb-6 { margin-bottom: 10px; }
+  #root .py-4 { padding-block: 6px; }
+  #root :is(h1, h2) { font-size: 17px; line-height: 1.3; }
+}

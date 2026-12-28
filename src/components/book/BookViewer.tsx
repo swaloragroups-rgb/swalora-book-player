@@ -3,16 +3,15 @@
 // ============================================
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { ChevronLeft, ChevronRight } from "lucide-react";
-import { AnimatePresence, motion } from "framer-motion";
 import { useBookStore } from "@/store/useBookStore";
 import { useDrawingStore } from "@/store/useDrawingStore";
 import { useNotesStore } from "@/store/useNotesStore";
 import { useUIStore } from "@/store/useUIStore";
 import { useScanAhead } from "@/hooks/usePageReader";
 import { useResponsive } from "@/hooks/useResponsive";
-import { getPageImagePath, getVisiblePages } from "@/utils/pageCalculations";
+import { getVisiblePages } from "@/utils/pageCalculations";
 import { PAGE_ASPECT_RATIO } from "@/utils/constants";
-import { loadFlipSound, playFlipSound } from "@/utils/flipSound";
+import { loadFlipSound } from "@/utils/flipSound";
 import PageView from "@/components/page/PageView";
 import ActivityModal from "@/components/interactive/ActivityModal";
 import AudioPlayer from "@/components/interactive/AudioPlayer";
@@ -20,14 +19,6 @@ import PagePreviewModal from "@/components/interactive/PagePreviewModal";
 import VideoModal from "@/components/interactive/VideoModal";
 import FlipBook from "./FlipBook";
 import ZoomArea from "./ZoomArea";
-
-// A single page turns around its left edge. Forward: the old page swings away
-// over the new one. Back: the page swings in over the old one.
-const TURN = {
-  enter: (direction: number) => (direction > 0 ? { rotateY: 0, zIndex: 0 } : { rotateY: -90, zIndex: 2 }),
-  center: { rotateY: 0, opacity: 1, zIndex: 1 },
-  exit: (direction: number) => (direction > 0 ? { rotateY: -90, zIndex: 3 } : { opacity: 0.98, zIndex: 0 }),
-};
 
 export default function BookViewer() {
   const { currentPage, totalPages, viewMode, setPage, nextPage, prevPage, setViewMode } = useBookStore();
@@ -58,34 +49,9 @@ export default function BookViewer() {
     return { pageWidth: fitted, pageHeight: Math.floor(fitted / PAGE_ASPECT_RATIO) };
   }, [space, viewMode, isMobile]);
 
-  // A single page: get its neighbours ready. (FlipBook does so itself.)
-  useEffect(() => {
-    if (viewMode === "double" || !isPageReady) return;
-    const timer = window.setTimeout(() => {
-      for (const page of [currentPage + 1, currentPage - 1]) {
-        if (page >= 1 && page <= totalPages) new Image().src = getPageImagePath(page);
-      }
-    }, 400);
-    return () => clearTimeout(timer);
-  }, [currentPage, totalPages, viewMode, isPageReady]);
-
   // One page on an upright screen, two on a wide one; again whenever it is turned.
   useEffect(() => setViewMode(isLandscape ? "double" : "single"), [isLandscape, setViewMode]);
 
-  const lastPage = useRef(currentPage);
-  const direction = useRef(1);
-  if (currentPage !== lastPage.current) {
-    direction.current = currentPage > lastPage.current ? 1 : -1;
-    lastPage.current = currentPage;
-  }
-
-  // FlipBook plays the sound of its own turns.
-  const soundPage = useRef(currentPage);
-  useEffect(() => {
-    if (soundPage.current === currentPage) return;
-    soundPage.current = currentPage;
-    if (viewMode === "single") playFlipSound(80);
-  }, [currentPage, viewMode]);
   useEffect(() => {
     if (isPageReady) loadFlipSound();
   }, [isPageReady]);
@@ -158,25 +124,21 @@ export default function BookViewer() {
           ) : (
             <ZoomArea pageKey={currentPage} gestures={!isBusy} onNext={nextPage} onPrev={prevPage}>
               {(scale) => (
-                <AnimatePresence initial={false} custom={direction.current} mode="popLayout">
-                  <motion.div
-                    key={currentPage}
-                    custom={direction.current}
-                    variants={TURN}
-                    initial="enter"
-                    animate="center"
-                    exit="exit"
-                    transition={{ duration: 0.8, ease: [0.45, 0.05, 0.55, 0.95], zIndex: { duration: 0 } }}
-                    style={{ transformOrigin: "0 50%", transformPerspective: pageWidth * 4, boxShadow: "0 0 18px rgba(15,23,42,.35)" }}
-                    className="absolute inset-0"
-                  >
+                <FlipBook
+                  single
+                  page={currentPage}
+                  totalPages={totalPages}
+                  pageWidth={pageWidth}
+                  pageHeight={pageHeight}
+                  preload={isPageReady ? 1 : 0} // the open page first: phones may be on a slow connection
+                  renderPage={(page) => (
                     <PageView
-                      pageNum={currentPage}
-                      width={pageWidth * scale}
-                      onClick={isBusy ? undefined : () => (matchMedia("(pointer: coarse)").matches ? onPageTap(currentPage, scale) : onPageClick(currentPage))}
+                      pageNum={page}
+                      width={pageWidth}
+                      onClick={isBusy ? undefined : () => (matchMedia("(pointer: coarse)").matches ? onPageTap(page, scale) : onPageClick(page))}
                     />
-                  </motion.div>
-                </AnimatePresence>
+                  )}
+                />
               )}
             </ZoomArea>
           )}

@@ -1,4 +1,4 @@
-// VideoModal — a video in a window; on a phone held sideways it fills the screen
+// VideoModal — a video in a window
 import { useState } from "react";
 import type { InteractiveItem } from "@/types/book.types";
 import { bookUrl } from "@/config/paths";

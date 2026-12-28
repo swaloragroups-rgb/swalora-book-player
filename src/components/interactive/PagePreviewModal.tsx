@@ -6,6 +6,7 @@ import { useUIStore } from "@/store/useUIStore";
 import { usePageReader } from "@/hooks/usePageReader";
 import { useResponsive } from "@/hooks/useResponsive";
 import { getPageImagePath } from "@/utils/pageCalculations";
+import { PAGE_ASPECT_RATIO } from "@/utils/constants";
 import PopupWindow, { HEADER_BTN } from "./PopupWindow";
 
 export default function PagePreviewModal({ pageNum, onClose }: { pageNum: number; onClose: () => void }) {
@@ -19,17 +20,18 @@ export default function PagePreviewModal({ pageNum, onClose }: { pageNum: number
     void wordRef.current?.scrollIntoView({ block: "center", behavior: "smooth" });
   }, [reader.sentenceWordIds]);
 
-  const { isMobile } = useResponsive();
-  const button = isMobile
+  const { isMobile, isLandscape } = useResponsive();
+  const isUpright = isMobile && !isLandscape;
+  const button = isUpright
     ? "flex h-12 min-w-12 items-center justify-center gap-2 rounded-xl bg-white/15 px-4 text-sm font-semibold text-white"
     : HEADER_BTN;
   const read = () => {
     useUIStore.getState().set({ openItem: null }); // not two voices at once
     void reader.play();
   };
-  /** The label shows on phones, where the buttons are at the bottom, near the thumb. */
+  /** The label shows on upright phones, where the buttons are at the bottom, near the thumb. */
   const control = (label: string, icon: ReactNode, onClick: () => void, short: string) => (
-    <button type="button" onClick={onClick} className={button} title={label} aria-label={label}>{icon}{isMobile && short}</button>
+    <button type="button" onClick={onClick} className={button} title={label} aria-label={label}>{icon}{isUpright && short}</button>
   );
   const actions = reader.checking ? (
     <span className={button} title="Looking for text to read"><Loader2 size={20} className="animate-spin" /></span>
@@ -44,7 +46,7 @@ export default function PagePreviewModal({ pageNum, onClose }: { pageNum: number
   );
 
   return (
-    <PopupWindow title={`Page ${pageNum}`} Icon={FileText} size={{ width: 820, height: 900 }} onClose={onClose} actions={isMobile ? null : actions}>
+    <PopupWindow title={`Page ${pageNum}`} Icon={FileText} size={{ width: 820, height: 900 }} phoneHeight={`calc(94vw / ${PAGE_ASPECT_RATIO} + 7.25rem)`} onClose={onClose} actions={isUpright ? null : actions}>
       <div className="flex h-full flex-col">
       <div className="min-h-0 flex-1 overflow-y-auto">
         {status === "error" && <p role="alert" className="sticky top-0 z-10 bg-red-50 px-4 py-2 text-sm font-medium text-red-800">{reader.error}</p>}
@@ -61,7 +63,7 @@ export default function PagePreviewModal({ pageNum, onClose }: { pageNum: number
           )}
         </div>
       </div>
-      {isMobile && (
+      {isUpright && (
         <div className="flex shrink-0 items-center justify-center gap-2 px-3 py-2" style={{ background: "var(--theme-color-contrast)" }}>
           {actions}
           <button type="button" onClick={onClose} className={button}><X size={20} /> Close</button>
